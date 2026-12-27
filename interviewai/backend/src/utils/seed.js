@@ -57,6 +57,10 @@ function weekStart(now = new Date()) {
  * already has a signature, so admin edits and submissions are kept.
  */
 async function syncCatalogue() {
+  // Drops indexes the schema no longer has. An old text index on `tags` made
+  // MongoDB reject every problem.
+  await Problem.syncIndexes();
+
   let added = 0;
   for (const problem of problemsData) {
     const existing = await Problem.findOne({ slug: problem.slug });

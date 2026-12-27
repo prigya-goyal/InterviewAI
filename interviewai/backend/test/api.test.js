@@ -44,16 +44,22 @@ test('API', { skip: !uri && 'TEST_MONGO_URI is not set' }, async (t) => {
     } } },
   };
 
-  await mongoose.connect(uri, { dbName: `interviewai_test_${process.pid}` });
-  await syncCatalogue();
   const server = http.createServer(app);
-  await new Promise((r) => server.listen(0, r));
+  // Registered before anything can fail, so a failure never leaves the run hanging.
   t.after(async () => {
     await mongoose.connection.dropDatabase();
     await mongoose.disconnect();
     server.close();
     judge.close();
   });
+
+  await mongoose.connect(uri, { dbName: `interviewai_test_${process.pid}` });
+  // Live databases still have this index from older versions. MongoDB refuses
+  // to store tags (an array) under it, so the sync has to remove it first.
+  await Problem.init();
+  await Problem.collection.createIndex({ title: 'text', tags: 1, difficulty: 1 });
+  await syncCatalogue();
+  await new Promise((r) => server.listen(0, r));
 
   let token;
   const call = async (method, path, body) => {

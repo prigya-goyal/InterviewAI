@@ -67,7 +67,7 @@ const ProblemSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
-ProblemSchema.index({ title: 'text', tags: 1, difficulty: 1 });
+ProblemSchema.index({ difficulty: 1 });
 
 ProblemSchema.methods.recomputeAcceptanceRate = function () {
   const { totalSubmissions, acceptedSubmissions } = this.stats;
