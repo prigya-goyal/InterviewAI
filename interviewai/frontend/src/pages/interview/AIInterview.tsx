@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
+import { useAuth } from '@/hooks/useAuth';
 import {
   Mic,
   MicOff,
@@ -40,6 +41,7 @@ export default function AIInterview() {
   
   const [input, setInput] = useState('');
   const [sending, setSending] = useState(false);
+  const { refreshUser } = useAuth();
   const [starting, setStarting] = useState(false);
   const [ending, setEnding] = useState(false);
   const [loadingConfig, setLoadingConfig] = useState(!id);
@@ -184,6 +186,7 @@ export default function AIInterview() {
         window.speechSynthesis.cancel();
       }
       const ended = await interviewService.end(interview._id);
+      void refreshUser(); // finishing an interview can earn XP
       toast.success('Interview complete.');
       navigate(`/interview/${ended._id}/results`);
     } catch (err) {

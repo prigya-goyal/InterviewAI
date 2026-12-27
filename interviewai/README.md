@@ -11,7 +11,7 @@
 
 A coding interview preparation platform that helps software engineering candidates master technical interviews through AI-driven mock interviews, coding practice, company-specific preparation, contests, analytics, and personalized learning roadmaps.
 
-**Built with React, TypeScript, Node.js, Express, MongoDB, the Gemini API and Judge0.**
+**Built with React, TypeScript, Node.js, Express, MongoDB, the Gemini API and a Judge0-compatible execution API.**
 
 </p>
 
@@ -21,14 +21,14 @@ A coding interview preparation platform that helps software engineering candidat
 
 InterviewAI is a full-stack coding interview preparation platform inspired by modern interview ecosystems such as **LeetCode**, **HackerRank**, and **Interviewing.io**. It combines an online coding environment, AI-powered interview simulation, performance analytics, coding contests, gamification, and personalized learning into a single platform.
 
-The project has separate frontend and backend applications, JWT authentication, REST APIs, MongoDB for data persistence, and integrations with Gemini (OpenAI as an optional backup) and Judge0.
+The project has separate frontend and backend applications, JWT authentication, REST APIs, MongoDB for data persistence, and integrations with Gemini (OpenAI as an optional backup) and a Judge0-compatible code execution API.
 
 ---
 
 # ✨ Highlights
 
 - 🤖 AI-Powered Mock Interviews
-- 💻 Online Code Editor with Judge0 Integration
+- 💻 Online Code Editor with Sandboxed Execution
 - 📊 Advanced Performance Analytics
 - 🏢 Company-Specific Interview Preparation
 - 🏆 Coding Contests & Leaderboards
@@ -57,7 +57,7 @@ The project has separate frontend and backend applications, JWT authentication, 
 ## 💻 Coding Practice
 
 - Monaco-powered online code editor
-- Runs Python, JavaScript, C++ and Java on Judge0, never on the app server
+- Runs Python, JavaScript, C++ and Java on an external, Judge0-compatible sandbox (OnlineCompiler.io), never on the app server
 - 12 built-in problems with visible and hidden test cases
 - Company-specific coding questions
 - Topic-wise & difficulty-wise filtering
@@ -209,7 +209,7 @@ The project has separate frontend and backend applications, JWT authentication, 
 ## AI & External Services
 
 - Gemini API (OpenAI as optional backup)
-- Judge0 API
+- OnlineCompiler.io (Judge0-compatible API)
 - Nodemailer
 
 ---
@@ -224,7 +224,7 @@ The project has separate frontend and backend applications, JWT authentication, 
 | Database | MongoDB |
 | Authentication | JWT |
 | AI Integration | Gemini API, OpenAI backup |
-| Code Execution | Judge0 API |
+| Code Execution | Judge0-compatible API |
 | Tests | Node test runner, GitHub Actions |
 | UI | Tailwind CSS |
 
@@ -356,7 +356,7 @@ SMTP_PASS=
 
 ✔ Coding Practice Platform
 
-✔ Judge0 Code Execution
+✔ Sandboxed Code Execution
 
 ✔ AI Code Review
 
@@ -386,7 +386,7 @@ SMTP_PASS=
 
 # 🔧 Problems I Fixed
 
-- **Candidate code could run on the app server.** When Judge0 failed, code was executed locally, where it could read secrets such as the database password. Code now only runs on Judge0, and a test checks that the server has no way to execute code.
+- **Candidate code could run on the app server.** When Judge0 failed, code was executed locally, where it could read secrets such as the database password. Code now only runs in the external sandbox, and a test checks that the server has no way to execute code.
 - **Made-up results.** If a service failed, the app accepted wrong code and gave everyone the same interview score. It now reports the failure and saves nothing.
 - **Correct solutions failed on Judge0.** The candidate's function was sent without anything to call it. A driver is now generated for each language and checked against reference solutions.
 - **The first person to sign up became an admin.** Admins are now created only with a command.
@@ -395,7 +395,7 @@ SMTP_PASS=
 
 # ⚠️ Known Limitations
 
-- Code execution depends on the Judge0 plan's daily limit.
+- Code execution depends on an external service and its free-plan limits.
 - Interview scores come from an AI model. Treat them as feedback, not as a real assessment.
 
 ---

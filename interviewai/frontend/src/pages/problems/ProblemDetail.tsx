@@ -19,6 +19,7 @@ import {
   XCircle,
   Loader2,
 } from 'lucide-react';
+import { useAuth } from '@/hooks/useAuth';
 import { problemService } from '@/services/problemService';
 import { Button, DifficultyBadge, Skeleton } from '@/components/ui';
 import type { ProblemDetail as ProblemDetailType, Language, RunResult, Submission } from '@/types';
@@ -37,10 +38,23 @@ const MONACO_LANG: Record<Language, string> = {
   java: 'java',
 };
 
+/** Shows `text in backticks` as code. */
+const withInlineCode = (text: string) =>
+  text.split(/(`[^`]+`)/).map((part, i) =>
+    part.length > 2 && part.startsWith('`') && part.endsWith('`') ? (
+      <code key={i} className="font-mono text-ink bg-surface-raised rounded px-1">
+        {part.slice(1, -1)}
+      </code>
+    ) : (
+      part
+    )
+  );
+
 type Tab = 'description' | 'editorial' | 'submissions';
 
 export default function ProblemDetail() {
   const { slug } = useParams<{ slug: string }>();
+  const { refreshUser } = useAuth();
   const contestId = useSearchParams()[0].get('contestId') || undefined;
   const [problem, setProblem] = useState<ProblemDetailType | null>(null);
   const [loading, setLoading] = useState(true);
@@ -95,6 +109,7 @@ export default function ProblemDetail() {
     setResult(null);
     try {
       const res = await problemService.submit(slug, language, code, contestId);
+      if (res.overallStatus === 'Accepted') void refreshUser(); // XP and streak in the header
       setResult(res);
       toast[res.overallStatus === 'Accepted' ? 'success' : 'error'](res.overallStatus);
     } catch (err) {
@@ -163,7 +178,7 @@ export default function ProblemDetail() {
                     </span>
                   ))}
                 </div>
-                <p className="text-sm text-ink-muted leading-relaxed whitespace-pre-line mb-5">{problem.statement}</p>
+                <p className="text-sm text-ink-muted leading-relaxed whitespace-pre-line mb-5">{withInlineCode(problem.statement)}</p>
 
                 {problem.examples.map((ex, i) => (
                   <div key={i} className="mb-4 bg-surface-raised rounded-lg p-3.5 font-mono text-xs">

@@ -19,8 +19,6 @@ services:
       - key: OPENAI_API_KEY
         sync: false # Optional backup
       - key: JUDGE0_API_URL
-        value: https://judge0-ce.p.rapidapi.com
+        value: https://api.onlinecompiler.io/api/judge0
       - key: JUDGE0_API_KEY
-        sync: false # Optional: input your RapidAPI Judge0 API Key here
-      - key: JUDGE0_API_HOST
-        value: judge0-ce.p.rapidapi.com
+        sync: false # Free key: https://onlinecompiler.io
