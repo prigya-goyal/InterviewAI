@@ -4,7 +4,9 @@ const { generateRoadmap, recommendNextProblems } = require('../services/openaiSe
 
 // POST /api/ai/roadmap   { year, targetCompany, monthsRemaining }
 const getRoadmap = asyncHandler(async (req, res) => {
-  const { year, targetCompany, monthsRemaining } = req.body;
+  const year = String(req.body.year || '').slice(0, 40);
+  const targetCompany = String(req.body.targetCompany || 'a software company').slice(0, 80);
+  const monthsRemaining = Math.min(12, Math.max(1, Math.round(Number(req.body.monthsRemaining)) || 3));
   const milestones = await generateRoadmap({ year, targetCompany, monthsRemaining });
   res.json({ success: true, milestones });
 });

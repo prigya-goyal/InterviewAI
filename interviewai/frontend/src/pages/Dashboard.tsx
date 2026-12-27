@@ -35,7 +35,7 @@ export default function Dashboard() {
 
       {error && (
         <Card className="border-difficulty-hard/30 text-difficulty-hard text-sm">
-          Couldn't load dashboard data: {error}. Make sure the backend is running and seeded.
+          Couldn't load dashboard data: {error}.
         </Card>
       )}
 
@@ -61,21 +61,27 @@ export default function Dashboard() {
         <Card>
           <div className="flex items-center gap-2 mb-4">
             <Sparkles className="h-4 w-4 text-signal" />
-            <h2 className="font-display text-sm text-ink">Recommended for You</h2>
+            <h2 className="font-display text-sm text-ink">Solve Next</h2>
           </div>
           <div className="space-y-3">
-            {['Binary Search', 'Dynamic Programming', 'Graph Traversal'].map((topic) => (
-              <div key={topic} className="flex items-center justify-between p-3 rounded-lg bg-surface-raised">
+            {loading && <Skeleton className="h-24 w-full" />}
+            {data?.nextProblems.map((p) => (
+              <Link
+                key={p._id}
+                to={`/problems/${p.slug}`}
+                className="flex items-center justify-between p-3 rounded-lg bg-surface-raised hover:bg-surface-overlay transition-colors"
+              >
                 <div>
-                  <p className="text-sm text-ink">{topic}</p>
-                  <p className="text-xs text-ink-faint mt-0.5">Based on recent submissions</p>
+                  <p className="text-sm text-ink">{p.title}</p>
+                  <p className="text-xs text-ink-faint mt-0.5">{p.tags.slice(0, 2).join(', ')}</p>
                 </div>
-                <DifficultyBadge difficulty="Medium" />
-              </div>
+                <DifficultyBadge difficulty={p.difficulty} />
+              </Link>
             ))}
+            {data && !data.nextProblems.length && <p className="text-sm text-ink-muted">You have solved every problem. Nice work.</p>}
           </div>
-          <Link to="/roadmap" className="flex items-center gap-1 text-xs text-mint mt-4 hover:underline">
-            See full roadmap <ArrowUpRight className="h-3 w-3" />
+          <Link to="/problems" className="flex items-center gap-1 text-xs text-mint mt-4 hover:underline">
+            All problems <ArrowUpRight className="h-3 w-3" />
           </Link>
         </Card>
       </div>
@@ -93,7 +99,7 @@ export default function Dashboard() {
             {data.recentInterviews.map((iv) => (
               <Link
                 key={iv._id}
-                to={`/interview/${iv._id}/results`}
+                to={iv.status === 'completed' ? `/interview/${iv._id}/results` : `/interview/${iv._id}`}
                 className="flex items-center justify-between p-3 rounded-lg bg-surface-raised hover:bg-surface-overlay transition-colors"
               >
                 <div>

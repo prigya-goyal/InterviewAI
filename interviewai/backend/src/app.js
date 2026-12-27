@@ -21,6 +21,9 @@ const adminRoutes = require('./routes/adminRoutes');
 
 const app = express();
 
+// Render sits behind one proxy. Without this every visitor shares one rate limit.
+app.set('trust proxy', 1);
+
 // --- Core middleware ---
 app.use(
   helmet({
@@ -46,8 +49,6 @@ app.use(
         connectSrc: [
           "'self'",
           "http://localhost:5000",
-          "ws://localhost:5000",
-          "wss:",
           "https:",
         ],
         workerSrc: ["'self'", "blob:"],
@@ -56,23 +57,15 @@ app.use(
   })
 );
 
-const allowedOrigins = [
-  CLIENT_URL,
-  'http://localhost:5173',
-  'http://localhost:5174',
-  'http://localhost:5175',
-  'http://127.0.0.1:5173',
-  'http://127.0.0.1:5174',
-  'http://127.0.0.1:5175'
-];
+const isLocal = (origin) => /^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(origin);
 
 app.use(
   cors({
     origin: function (origin, callback) {
-      if (!origin || allowedOrigins.includes(origin) || origin.startsWith('http://localhost:') || origin.startsWith('http://127.0.0.1:')) {
+      if (!origin || origin === CLIENT_URL || (NODE_ENV !== 'production' && isLocal(origin))) {
         callback(null, true);
       } else {
-        callback(new Error('Not allowed by CORS'));
+        callback(null, false);
       }
     },
     credentials: true,

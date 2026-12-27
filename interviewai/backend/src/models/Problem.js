@@ -41,6 +41,14 @@ const ProblemSchema = new mongoose.Schema(
 
     testCases: [TestCaseSchema],
 
+    // How to call the candidate's function, see services/driverService.js
+    signature: {
+      name: { type: String },
+      params: [{ _id: false, name: { type: String }, type: { type: String } }],
+      returns: { type: String },
+    },
+    ignoreOrder: { type: Boolean, default: false }, // the output array may be in any order
+
     // For AI recommendation + roadmap features
     conceptTags: [{ type: String }], // e.g. "two-pointers", "sliding-window"
 

@@ -6,6 +6,7 @@ const Interview = require('../models/Interview');
 const Submission = require('../models/Submission');
 const Contest = require('../models/Contest');
 const Company = require('../models/Company');
+const { buildStarterCode } = require('../services/driverService');
 
 // GET /api/admin/overview — top-line platform analytics
 const getOverview = asyncHandler(async (req, res) => {
@@ -43,20 +44,29 @@ const updateUser = asyncHandler(async (req, res) => {
   const updates = {};
   for (const field of allowed) if (req.body[field] !== undefined) updates[field] = req.body[field];
 
-  const user = await User.findByIdAndUpdate(req.params.id, updates, { new: true });
+  const user = await User.findByIdAndUpdate(req.params.id, updates, { returnDocument: 'after' });
   if (!user) throw new ApiError(404, 'User not found.');
   res.json({ success: true, user: user.toSafeObject() });
 });
 
+// Fills in starter code from the signature, and rejects signatures we cannot run.
+function prepareProblem(body) {
+  if (!body.signature) return body;
+  const generated = buildStarterCode(body.signature);
+  const starterCode = { ...generated };
+  for (const [lang, code] of Object.entries(body.starterCode || {})) if (code?.trim()) starterCode[lang] = code;
+  return { ...body, starterCode };
+}
+
 // POST /api/admin/problems
 const createProblem = asyncHandler(async (req, res) => {
-  const problem = await Problem.create({ ...req.body, createdBy: req.user._id });
+  const problem = await Problem.create({ ...prepareProblem(req.body), createdBy: req.user._id });
   res.status(201).json({ success: true, problem });
 });
 
 // PATCH /api/admin/problems/:id
 const updateProblem = asyncHandler(async (req, res) => {
-  const problem = await Problem.findByIdAndUpdate(req.params.id, req.body, { new: true, runValidators: true });
+  const problem = await Problem.findByIdAndUpdate(req.params.id, prepareProblem(req.body), { returnDocument: 'after', runValidators: true });
   if (!problem) throw new ApiError(404, 'Problem not found.');
   res.json({ success: true, problem });
 });
@@ -91,7 +101,7 @@ const createCompany = asyncHandler(async (req, res) => {
 
 // PATCH /api/admin/companies/:id
 const updateCompany = asyncHandler(async (req, res) => {
-  const company = await Company.findByIdAndUpdate(req.params.id, req.body, { new: true, runValidators: true });
+  const company = await Company.findByIdAndUpdate(req.params.id, req.body, { returnDocument: 'after', runValidators: true });
   if (!company) throw new ApiError(404, 'Company not found.');
   res.json({ success: true, company });
 });
@@ -127,7 +137,7 @@ const createContest = asyncHandler(async (req, res) => {
 
 // PATCH /api/admin/contests/:id
 const updateContest = asyncHandler(async (req, res) => {
-  const contest = await Contest.findByIdAndUpdate(req.params.id, req.body, { new: true, runValidators: true });
+  const contest = await Contest.findByIdAndUpdate(req.params.id, req.body, { returnDocument: 'after', runValidators: true });
   if (!contest) throw new ApiError(404, 'Contest not found.');
   res.json({ success: true, contest });
 });

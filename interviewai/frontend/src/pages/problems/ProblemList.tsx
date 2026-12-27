@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { Search, Filter, Flame, Bookmark } from 'lucide-react';
 import { problemService } from '@/services/problemService';
 import { Card, DifficultyBadge, Skeleton, EmptyState } from '@/components/ui';
@@ -11,7 +11,12 @@ export default function ProblemList() {
   const [problems, setProblems] = useState<ProblemSummary[]>([]);
   const [loading, setLoading] = useState(true);
   const [difficulty, setDifficulty] = useState<(typeof DIFFICULTIES)[number]>('All');
-  const [search, setSearch] = useState('');
+  const [params] = useSearchParams();
+  const query = params.get('search') || '';
+  const [search, setSearch] = useState(query);
+
+  // Follow the search box in the top bar.
+  useEffect(() => setSearch(query), [query]);
 
   useEffect(() => {
     setLoading(true);
@@ -109,7 +114,7 @@ export default function ProblemList() {
           <div className="p-4">
             <EmptyState
               title="No problems found"
-              description="Try a different search term or difficulty filter — or seed the database with `npm run seed` in /backend."
+              description="Try a different search term or difficulty filter."
             />
           </div>
         )}

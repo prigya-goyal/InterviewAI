@@ -1,18 +1,17 @@
 const nodemailer = require('nodemailer');
-const { SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS, EMAIL_FROM } = require('../config/env');
+const { NODE_ENV, SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS, EMAIL_FROM } = require('../config/env');
+
+const isEmailSetUp = () =>
+  Boolean(SMTP_USER && SMTP_HOST && !SMTP_USER.includes('your_smtp_user') && !SMTP_HOST.includes('example.com'));
 
 /**
  * Sends an email using SMTP configurations.
  * If credentials are default/missing, it falls back to console logging.
  */
 async function sendEmail({ to, subject, text, html }) {
-  const isMock =
-    !SMTP_USER ||
-    SMTP_USER.includes('your_smtp_user') ||
-    !SMTP_HOST ||
-    SMTP_HOST.includes('example.com');
-
-  if (isMock) {
+  if (!isEmailSetUp()) {
+    // The email holds a password-reset link, so it must never reach production logs.
+    if (NODE_ENV === 'production') throw new Error('Email is not set up (SMTP_* variables)');
     console.log(`\n=================== [MAILER MOCK] ===================`);
     console.log(`To:      ${to}`);
     console.log(`Subject: ${subject}`);
@@ -48,4 +47,4 @@ async function sendEmail({ to, subject, text, html }) {
   }
 }
 
-module.exports = { sendEmail };
+module.exports = { sendEmail, isEmailSetUp };

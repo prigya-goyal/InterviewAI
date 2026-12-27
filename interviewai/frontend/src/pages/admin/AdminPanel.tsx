@@ -14,12 +14,12 @@ import {
   UserCheck,
   UserX,
   ShieldAlert,
-  Loader2,
   X,
 } from 'lucide-react';
 import api from '@/services/api';
 import { Card, Skeleton, Button, DifficultyBadge } from '@/components/ui';
 import toast from 'react-hot-toast';
+import { Link } from 'react-router-dom';
 
 interface Overview {
   totalUsers: number;
@@ -56,6 +56,7 @@ export default function AdminPanel() {
     conceptTags: '',
     statement: '',
     constraints: '',
+    signature: '',
     starterCodeJS: '',
     starterCodePy: '',
     testCases: [{ input: '', expectedOutput: '', isHidden: false }],
@@ -156,8 +157,9 @@ export default function AdminPanel() {
         conceptTags: '',
         statement: '',
         constraints: '',
-        starterCodeJS: 'function solve() {\n  \n}',
-        starterCodePy: 'def solve():\n    pass',
+        signature: '{"name":"solve","params":[{"name":"nums","type":"int[]"}],"returns":"int"}',
+        starterCodeJS: '',
+        starterCodePy: '',
         testCases: [{ input: '', expectedOutput: '', isHidden: false }],
       });
     } else if (tab === 'companies') {
@@ -190,6 +192,7 @@ export default function AdminPanel() {
           conceptTags: fullProb.conceptTags?.join(', ') || '',
           statement: fullProb.statement,
           constraints: fullProb.constraints?.join('\n') || '',
+          signature: fullProb.signature?.name ? JSON.stringify(fullProb.signature) : '',
           starterCodeJS: fullProb.starterCode?.javascript || '',
           starterCodePy: fullProb.starterCode?.python || '',
           testCases: fullProb.testCases?.length
@@ -246,6 +249,11 @@ export default function AdminPanel() {
           javascript: problemForm.starterCodeJS,
           python: problemForm.starterCodePy,
         };
+        try {
+          payload.signature = JSON.parse(problemForm.signature);
+        } catch {
+          throw new Error('The function signature is not valid JSON.');
+        }
         payload.testCases = problemForm.testCases.filter((tc) => tc.input && tc.expectedOutput);
         payload.slug = problemForm.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
       } else if (tab === 'companies') {
@@ -266,7 +274,7 @@ export default function AdminPanel() {
       fetchTabItems();
       fetchOverview();
     } catch (err: any) {
-      toast.error(err.response?.data?.message || 'Operation failed.');
+      toast.error(err.message || 'Operation failed.');
     }
   };
 
@@ -278,7 +286,7 @@ export default function AdminPanel() {
       fetchTabItems();
       fetchOverview();
     } catch (err: any) {
-      toast.error(err.response?.data?.message || 'Delete failed.');
+      toast.error(err.message || 'Delete failed.');
     }
   };
 
@@ -668,6 +676,20 @@ export default function AdminPanel() {
                       rows={2}
                       placeholder="e.g. 1 <= nums.length <= 10^4"
                     />
+                  </div>
+
+                  <div>
+                    <label className="label">Function signature (JSON)</label>
+                    <textarea
+                      value={problemForm.signature}
+                      onChange={(e) => setProblemForm({ ...problemForm, signature: e.target.value })}
+                      className="input text-xs font-mono"
+                      rows={2}
+                    />
+                    <p className="text-xxs text-ink-muted mt-1">
+                      Types: int, bool, string, int[], string[], int[][], list, list[]. Test input has one line per
+                      parameter. Leave starter code empty to generate it.
+                    </p>
                   </div>
 
                   <div className="grid grid-cols-2 gap-4">

@@ -1,5 +1,5 @@
 import api from './api';
-import type { ProblemDetail, ProblemSummary, RunResult, Language } from '@/types';
+import type { ProblemDetail, ProblemSummary, RunResult, Language, Submission } from '@/types';
 
 export const problemService = {
   async list(params: { difficulty?: string; tags?: string; search?: string; page?: number } = {}) {
@@ -14,9 +14,13 @@ export const problemService = {
     const { data } = await api.post(`/problems/${slug}/run`, { language, code });
     return data as RunResult;
   },
-  async submit(slug: string, language: Language, code: string) {
-    const { data } = await api.post(`/problems/${slug}/submit`, { language, code });
-    return data as RunResult & { submission: unknown };
+  async submit(slug: string, language: Language, code: string, contestId?: string) {
+    const { data } = await api.post(`/problems/${slug}/submit`, { language, code, contestId });
+    return data as RunResult & { submissionId: string };
+  },
+  async submissions(slug: string) {
+    const { data } = await api.get(`/problems/${slug}/submissions`);
+    return data.submissions as Submission[];
   },
   async explain(slug: string, submissionId: string) {
     const { data } = await api.post(`/problems/${slug}/explain/${submissionId}`);

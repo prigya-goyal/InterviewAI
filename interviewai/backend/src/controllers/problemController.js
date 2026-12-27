@@ -9,6 +9,19 @@ const { xpForDifficulty, levelForXp } = require('../utils/xp');
 const { awardBadgesAndAchievements } = require('../services/gamificationService');
 const { recomputeParticipantScore } = require('./contestController');
 
+const MAX_CODE_LENGTH = 50000;
+
+function readCode(req) {
+  const { language, code } = req.body;
+  if (typeof code !== 'string' || !code.trim()) throw new ApiError(400, 'Write some code first.');
+  if (code.length > MAX_CODE_LENGTH) throw new ApiError(400, 'That code is too long.');
+  return { language, code };
+}
+
+// Hidden test cases must not leave the server, or solutions could be hard-coded.
+const hideSecrets = (results) =>
+  results.map((r) => (r.isHidden ? { passed: r.passed, isHidden: true, stderr: r.stderr } : r));
+
 // GET /api/problems?difficulty=Easy&tags=Array,DP&search=two+sum&page=1&limit=20
 const listProblems = asyncHandler(async (req, res) => {
   const { difficulty, tags, search, page = 1, limit = 20 } = req.query;
@@ -16,7 +29,10 @@ const listProblems = asyncHandler(async (req, res) => {
   const filter = {};
   if (difficulty) filter.difficulty = difficulty;
   if (tags) filter.tags = { $in: tags.split(',') };
-  if (search) filter.$text = { $search: search };
+  if (typeof search === 'string' && search.trim()) {
+    const pattern = new RegExp(search.trim().slice(0, 100).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
+    filter.$or = [{ title: pattern }, { tags: pattern }];
+  }
 
   const problems = await Problem.find(filter)
     .select('title slug difficulty tags stats isDailyChallenge isWeeklyChallenge')
@@ -56,10 +72,10 @@ const runProblemCode = asyncHandler(async (req, res) => {
   const problem = await Problem.findOne({ slug: req.params.slug });
   if (!problem) throw new ApiError(404, 'Problem not found.');
 
-  const { language, code } = req.body;
+  const { language, code } = readCode(req);
   const visibleCases = problem.testCases.filter((tc) => !tc.isHidden);
 
-  const result = await runAgainstTestCases({ language, code, testCases: visibleCases, slug: problem.slug });
+  const result = await runAgainstTestCases({ language, code, problem, testCases: visibleCases });
   res.json({ success: true, mode: 'run', ...result });
 });
 
@@ -69,8 +85,9 @@ const submitProblemCode = asyncHandler(async (req, res) => {
   const problem = await Problem.findOne({ slug: req.params.slug });
   if (!problem) throw new ApiError(404, 'Problem not found.');
 
-  const { language, code, contestId } = req.body;
-  const result = await runAgainstTestCases({ language, code, testCases: problem.testCases, slug: problem.slug });
+  const { language, code } = readCode(req);
+  const { contestId } = req.body;
+  const result = await runAgainstTestCases({ language, code, problem, testCases: problem.testCases });
 
   const submission = await Submission.create({
     user: req.user._id,
@@ -128,7 +145,14 @@ const submitProblemCode = asyncHandler(async (req, res) => {
     await recomputeParticipantScore({ contestId, userId: req.user._id });
   }
 
-  res.json({ success: true, mode: 'submit', submission, unlocked, ...result });
+  res.json({
+    success: true,
+    mode: 'submit',
+    submissionId: submission._id,
+    unlocked,
+    ...result,
+    results: hideSecrets(result.results),
+  });
 });
 
 // GET /api/problems/:slug/submissions  — the requesting user's submission history for a problem
@@ -136,7 +160,10 @@ const getMySubmissions = asyncHandler(async (req, res) => {
   const problem = await Problem.findOne({ slug: req.params.slug });
   if (!problem) throw new ApiError(404, 'Problem not found.');
 
-  const submissions = await Submission.find({ user: req.user._id, problem: problem._id }).sort('-createdAt');
+  const submissions = await Submission.find({ user: req.user._id, problem: problem._id })
+    .select('-testResults')
+    .sort('-createdAt')
+    .limit(50);
   res.json({ success: true, submissions });
 });
 

@@ -13,12 +13,10 @@ import {
   Volume2,
   VolumeX,
   Sparkles,
-  Award,
 } from 'lucide-react';
 import { interviewService } from '@/services/interviewService';
 import { companyService } from '@/services/companyService';
 import { Button, Card } from '@/components/ui';
-import { useAuth } from '@/hooks/useAuth';
 import type { Interview, Company } from '@/types';
 
 // Minimal ambient type for the Web Speech API
@@ -32,7 +30,6 @@ interface SpeechRecognitionLike extends EventTarget {
 }
 
 export default function AIInterview() {
-  const { user } = useAuth();
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
 
@@ -44,6 +41,7 @@ export default function AIInterview() {
   const [input, setInput] = useState('');
   const [sending, setSending] = useState(false);
   const [starting, setStarting] = useState(false);
+  const [ending, setEnding] = useState(false);
   const [loadingConfig, setLoadingConfig] = useState(!id);
   const [listening, setListening] = useState(false);
   const [voiceSupported, setVoiceSupported] = useState(false);
@@ -179,16 +177,19 @@ export default function AIInterview() {
   };
 
   const handleEnd = async () => {
-    if (!interview) return;
+    if (!interview || ending) return;
+    setEnding(true);
     try {
       if ('speechSynthesis' in window) {
         window.speechSynthesis.cancel();
       }
       const ended = await interviewService.end(interview._id);
-      toast.success('Interview complete — scoring your performance.');
+      toast.success('Interview complete.');
       navigate(`/interview/${ended._id}/results`);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Failed to end interview');
+    } finally {
+      setEnding(false);
     }
   };
 
@@ -280,11 +281,13 @@ export default function AIInterview() {
     );
   }
 
+  if (!interview) return <p className="text-ink-muted">Loading interview…</p>;
+
   return (
     <div className="max-w-3xl mx-auto flex flex-col h-[calc(100vh-8rem)]">
       <div className="flex items-center justify-between mb-4">
         <div>
-          <h1 className="font-display text-xl text-ink capitalize">{interview.type} Interview</h1>
+          <h1 className="font-display text-xl text-ink capitalize">{interview.type.replace('_', ' ')} Interview</h1>
           <p className="text-xs text-ink-muted mt-0.5">
             {interview.status === 'in_progress' ? 'Live — respond naturally, like a real interview' : 'Completed'}
           </p>
@@ -300,7 +303,7 @@ export default function AIInterview() {
             {voiceEnabled ? <Volume2 className="h-4 w-4" /> : <VolumeX className="h-4 w-4" />}
           </button>
           {interview.status === 'in_progress' && (
-            <Button variant="secondary" onClick={handleEnd}>
+            <Button variant="secondary" onClick={handleEnd} loading={ending}>
               <StopCircle className="h-4 w-4" /> End Interview
             </Button>
           )}

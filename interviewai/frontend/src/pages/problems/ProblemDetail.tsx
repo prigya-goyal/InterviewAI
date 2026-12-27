@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useParams } from 'react-router-dom';
+import { useParams, useSearchParams } from 'react-router-dom';
 import Editor, { loader } from '@monaco-editor/react';
 
 loader.config({
@@ -21,7 +21,7 @@ import {
 } from 'lucide-react';
 import { problemService } from '@/services/problemService';
 import { Button, DifficultyBadge, Skeleton } from '@/components/ui';
-import type { ProblemDetail as ProblemDetailType, Language, RunResult } from '@/types';
+import type { ProblemDetail as ProblemDetailType, Language, RunResult, Submission } from '@/types';
 
 const LANGUAGES: { id: Language; label: string }[] = [
   { id: 'python', label: 'Python' },
@@ -41,6 +41,7 @@ type Tab = 'description' | 'editorial' | 'submissions';
 
 export default function ProblemDetail() {
   const { slug } = useParams<{ slug: string }>();
+  const contestId = useSearchParams()[0].get('contestId') || undefined;
   const [problem, setProblem] = useState<ProblemDetailType | null>(null);
   const [loading, setLoading] = useState(true);
   const [language, setLanguage] = useState<Language>('python');
@@ -79,7 +80,8 @@ export default function ProblemDetail() {
     try {
       const res = await problemService.run(slug, language, code);
       setResult(res);
-      toast.success(res.overallStatus === 'Accepted' ? 'All visible tests passed' : res.overallStatus);
+      if (res.overallStatus === 'Accepted') toast.success('All visible tests passed');
+      else toast.error(res.overallStatus);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Run failed');
     } finally {
@@ -92,13 +94,23 @@ export default function ProblemDetail() {
     setSubmitting(true);
     setResult(null);
     try {
-      const res = await problemService.submit(slug, language, code);
+      const res = await problemService.submit(slug, language, code, contestId);
       setResult(res);
       toast[res.overallStatus === 'Accepted' ? 'success' : 'error'](res.overallStatus);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Submission failed');
     } finally {
       setSubmitting(false);
+    }
+  };
+
+  const handleBookmark = async () => {
+    if (!problem) return;
+    try {
+      const { bookmarked } = await problemService.toggleBookmark(problem._id);
+      setProblem({ ...problem, isBookmarked: bookmarked });
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Could not save the bookmark');
     }
   };
 
@@ -132,7 +144,7 @@ export default function ProblemDetail() {
                 </button>
               ))}
             </div>
-            <button onClick={() => problem && problemService.toggleBookmark(problem._id)} className="mb-2">
+            <button onClick={handleBookmark} aria-label="Bookmark" className="mb-2">
               <Bookmark className={`h-4.5 w-4.5 ${problem.isBookmarked ? 'fill-mint text-mint' : 'text-ink-faint'}`} />
             </button>
           </div>
@@ -199,7 +211,7 @@ export default function ProblemDetail() {
               </p>
             )}
 
-            {tab === 'submissions' && <p className="text-sm text-ink-muted">Your submission history loads here.</p>}
+            {tab === 'submissions' && <SubmissionHistory slug={problem.slug} />}
           </div>
         </div>
 
@@ -278,8 +290,9 @@ export default function ProblemDetail() {
               </div>
               <div className="space-y-2">
                 {result.results.map((r, i) => (
-                  <div key={i} className="flex items-center justify-between text-xs bg-surface-raised rounded-md px-3 py-2">
-                    <span className="text-ink-muted">Test case {i + 1}</span>
+                  <div key={i} className="text-xs bg-surface-raised rounded-md px-3 py-2">
+                    <div className="flex items-center justify-between">
+                    <span className="text-ink-muted">Test case {i + 1}{r.isHidden && ' (hidden)'}</span>
                     {r.passed ? (
                       <span className="text-mint flex items-center gap-1">
                         <CheckCircle2 className="h-3.5 w-3.5" /> Passed
@@ -289,6 +302,13 @@ export default function ProblemDetail() {
                         <XCircle className="h-3.5 w-3.5" /> Failed
                       </span>
                     )}
+                    </div>
+                    {!r.passed && (
+                      <div className="mt-2 font-mono text-ink-muted whitespace-pre-wrap break-words">
+                        {!r.isHidden && `Input: ${r.input}\nExpected: ${r.expectedOutput}\n`}
+                        {r.stderr ? r.stderr : !r.isHidden && `Your output: ${r.actualOutput || '(nothing)'}`}
+                      </div>
+                    )}
                   </div>
                 ))}
               </div>
@@ -296,6 +316,67 @@ export default function ProblemDetail() {
           )}
         </div>
       </div>
+    </div>
+  );
+}
+
+function SubmissionHistory({ slug }: { slug: string }) {
+  const [submissions, setSubmissions] = useState<Submission[] | null>(null);
+  const [reviews, setReviews] = useState<Record<string, string>>({});
+  const [reviewing, setReviewing] = useState<string | null>(null);
+
+  useEffect(() => {
+    problemService
+      .submissions(slug)
+      .then(setSubmissions)
+      .catch((err) => {
+        toast.error(err.message);
+        setSubmissions([]);
+      });
+  }, [slug]);
+
+  const review = async (id: string) => {
+    setReviewing(id);
+    try {
+      const text = await problemService.explain(slug, id);
+      setReviews((r) => ({ ...r, [id]: text }));
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Review failed');
+    } finally {
+      setReviewing(null);
+    }
+  };
+
+  if (!submissions) return <Skeleton className="h-24 w-full" />;
+  if (!submissions.length) return <p className="text-sm text-ink-muted">You have not submitted a solution yet.</p>;
+
+  return (
+    <div className="space-y-3">
+      {submissions.map((s) => (
+        <div key={s._id} className="bg-surface-raised rounded-lg p-3.5 text-xs">
+          <div className="flex items-center justify-between gap-3">
+            <span className={s.status === 'Accepted' ? 'text-mint font-medium' : 'text-difficulty-hard font-medium'}>{s.status}</span>
+            <span className="text-ink-faint">
+              {s.language} · {new Date(s.createdAt).toLocaleString()}
+            </span>
+          </div>
+          <details className="mt-2">
+            <summary className="cursor-pointer text-ink-muted hover:text-ink">Show code</summary>
+            <pre className="mt-2 overflow-x-auto font-mono text-ink">{s.code}</pre>
+          </details>
+          {reviews[s._id] ? (
+            <p className="mt-3 whitespace-pre-wrap leading-relaxed text-ink">{reviews[s._id]}</p>
+          ) : (
+            <button
+              onClick={() => review(s._id)}
+              disabled={reviewing !== null}
+              className="mt-2 text-signal hover:underline disabled:opacity-50"
+            >
+              {reviewing === s._id ? 'Reviewing…' : 'Get an AI review'}
+            </button>
+          )}
+        </div>
+      ))}
     </div>
   );
 }

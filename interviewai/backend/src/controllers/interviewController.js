@@ -2,101 +2,102 @@ const asyncHandler = require('../utils/asyncHandler');
 const ApiError = require('../utils/ApiError');
 const Interview = require('../models/Interview');
 const Problem = require('../models/Problem');
-const { getInterviewerTurn, getHrInterviewerTurn, getSystemDesignInterviewerTurn, evaluateInterview } = require('../services/openaiService');
+const Company = require('../models/Company');
+const ai = require('../services/openaiService');
 const { awardBadgesAndAchievements } = require('../services/gamificationService');
 
-// POST /api/interviews/start   { type: 'dsa'|'hr'|'system_design', companyId? }
-// NOTE: Once started, ongoing turns typically flow over the Socket.io
-// `interview:message` event (see services/socketService.js) for a live feel.
-// This REST endpoint is for clients that prefer request/response polling,
-// and for creating the Interview document itself.
-const startInterview = asyncHandler(async (req, res) => {
-  const { type = 'dsa', companyId = null } = req.body;
+const TURN = {
+  dsa: 'getInterviewerTurn',
+  hr: 'getHrInterviewerTurn',
+  system_design: 'getSystemDesignInterviewerTurn',
+};
 
-  let starterProblem = null;
+async function findMine(req) {
+  const interview = await Interview.findOne({ _id: req.params.id, user: req.user._id }).populate('company', 'name');
+  if (!interview) throw new ApiError(404, 'Interview not found.');
+  return interview;
+}
+
+// POST /api/interviews/start   { type: 'dsa'|'hr'|'system_design', companyId? }
+const startInterview = asyncHandler(async (req, res) => {
+  const { type = 'dsa', companyId } = req.body;
+  if (!Object.hasOwn(TURN, type)) throw new ApiError(400, 'Unknown interview type.');
+  const company = companyId ? await Company.findById(companyId) : null;
+
+  let problem = null;
   if (type === 'dsa') {
-    // Pick an appropriate opening problem — Easy/Medium mix, optionally scoped to a company.
-    const filter = { difficulty: 'Easy' };
-    if (companyId) filter.companies = companyId;
-    starterProblem = await Problem.findOne(filter);
+    const filter = { difficulty: { $ne: 'Hard' } };
+    const count = await Problem.countDocuments(filter);
+    problem = await Problem.findOne(filter).skip(Math.floor(Math.random() * count));
   }
+
+  // Ask the AI first, so a failure does not leave an empty interview behind.
+  const intro = await ai[TURN[type]]({
+    transcript: [],
+    currentProblem: problem,
+    candidateInput: '[Interview started]',
+    company: company?.name,
+  });
 
   const interview = await Interview.create({
     user: req.user._id,
     type,
-    company: companyId,
-    problems: starterProblem ? [starterProblem._id] : [],
+    company: company?._id || null,
+    problems: problem ? [problem._id] : [],
+    transcript: [{ speaker: 'ai', message: intro, type: 'intro' }],
   });
-
-  const introMessage =
-    type === 'hr'
-      ? await getHrInterviewerTurn({ transcript: [], candidateInput: '[Interview started]' })
-      : type === 'system_design'
-      ? await getSystemDesignInterviewerTurn({ transcript: [], candidateInput: '[Interview started]' })
-      : await getInterviewerTurn({
-          transcript: [],
-          currentProblem: starterProblem,
-          candidateInput: '[Interview started]',
-        });
-
-  interview.transcript.push({ speaker: 'ai', message: introMessage, type: 'intro' });
-  await interview.save();
-
   res.status(201).json({ success: true, interview });
 });
 
-// POST /api/interviews/:id/message   { message, type }
-// REST fallback for the same flow the socket handler drives.
+// POST /api/interviews/:id/message   { message, type: 'answer'|'hint' }
 const postMessage = asyncHandler(async (req, res) => {
-  const interview = await Interview.findOne({ _id: req.params.id, user: req.user._id });
-  if (!interview) throw new ApiError(404, 'Interview not found.');
+  const interview = await findMine(req);
   if (interview.status !== 'in_progress') throw new ApiError(400, 'This interview has already ended.');
 
-  const { message, type = 'answer' } = req.body;
+  const message = typeof req.body.message === 'string' ? req.body.message.trim() : '';
+  if (!message) throw new ApiError(400, 'Write an answer first.');
+  if (message.length > 10000) throw new ApiError(400, 'That answer is too long.');
+  if (interview.transcript.length >= 100) throw new ApiError(400, 'This interview is long enough. Please end it to see your results.');
+  const type = req.body.type === 'hint' ? 'hint' : 'answer';
+
+  const reply = await ai[TURN[interview.type]]({
+    transcript: interview.transcript,
+    currentProblem: interview.problems.length ? await Problem.findById(interview.problems.at(-1)) : null,
+    candidateInput: message,
+    requestedHint: type === 'hint',
+    company: interview.company?.name,
+  });
+
   interview.transcript.push({ speaker: 'user', message, type });
-
-  const currentProblem = interview.problems.length
-    ? await Problem.findById(interview.problems[interview.problems.length - 1])
-    : null;
-
-  const aiReply =
-    interview.type === 'hr'
-      ? await getHrInterviewerTurn({ transcript: interview.transcript, candidateInput: message })
-      : interview.type === 'system_design'
-      ? await getSystemDesignInterviewerTurn({ transcript: interview.transcript, candidateInput: message })
-      : await getInterviewerTurn({
-          transcript: interview.transcript,
-          currentProblem,
-          candidateInput: message,
-          requestedHint: type === 'hint',
-        });
-
-  interview.transcript.push({ speaker: 'ai', message: aiReply, type: type === 'hint' ? 'hint' : 'question' });
+  interview.transcript.push({ speaker: 'ai', message: reply, type: type === 'hint' ? 'hint' : 'question' });
   await interview.save();
-
-  res.json({ success: true, message: aiReply, interview });
+  res.json({ success: true, message: reply, interview });
 });
 
 // POST /api/interviews/:id/end
 const endInterview = asyncHandler(async (req, res) => {
-  const interview = await Interview.findOne({ _id: req.params.id, user: req.user._id });
-  if (!interview) throw new ApiError(404, 'Interview not found.');
+  const interview = await findMine(req);
+  if (interview.status !== 'in_progress') throw new ApiError(400, 'This interview has already ended.');
+  if (!interview.transcript.some((t) => t.speaker === 'user' && t.type !== 'hint')) {
+    throw new ApiError(400, 'Answer at least one question first, so there is something to score.');
+  }
 
-  interview.status = 'completed';
-  interview.endedAt = new Date();
-  interview.durationSeconds = Math.round((interview.endedAt - interview.startedAt) / 1000);
-
-  interview.evaluation = await evaluateInterview({ transcript: interview.transcript });
-
+  const endedAt = new Date();
+  const durationSeconds = Math.round((endedAt - interview.startedAt) / 1000);
+  // If scoring fails, the interview stays open and the candidate can try again.
+  interview.evaluation = await ai.evaluateInterview({
+    transcript: interview.transcript,
+    type: interview.type,
+    durationSeconds,
+  });
+  Object.assign(interview, { status: 'completed', endedAt, durationSeconds });
   await interview.save();
 
-  // Award badges and achievements
   const unlocked = await awardBadgesAndAchievements(req.user._id);
-
   res.json({ success: true, interview, unlocked });
 });
 
-// GET /api/interviews  — interview history for the current user
+// GET /api/interviews
 const listMyInterviews = asyncHandler(async (req, res) => {
   const interviews = await Interview.find({ user: req.user._id })
     .sort('-createdAt')
@@ -108,7 +109,7 @@ const listMyInterviews = asyncHandler(async (req, res) => {
 // GET /api/interviews/:id
 const getInterview = asyncHandler(async (req, res) => {
   const interview = await Interview.findOne({ _id: req.params.id, user: req.user._id })
-    .populate('problems')
+    .populate('problems', 'title slug difficulty')
     .populate('company', 'name logoUrl');
   if (!interview) throw new ApiError(404, 'Interview not found.');
   res.json({ success: true, interview });

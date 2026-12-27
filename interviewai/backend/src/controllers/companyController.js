@@ -26,7 +26,7 @@ const createCompany = asyncHandler(async (req, res) => {
 
 // PATCH /api/companies/:id  (admin)
 const updateCompany = asyncHandler(async (req, res) => {
-  const company = await Company.findByIdAndUpdate(req.params.id, req.body, { new: true, runValidators: true });
+  const company = await Company.findByIdAndUpdate(req.params.id, req.body, { returnDocument: 'after', runValidators: true });
   if (!company) throw new ApiError(404, 'Company not found.');
   res.json({ success: true, company });
 });

@@ -17,6 +17,7 @@ export interface User {
   bookmarkedProblems: string[];
   badges: Badge[];
   achievements: Achievement[];
+  resume?: { extractedSkills: string[]; missingSkills: string[]; recommendedTopics: string[]; analyzedAt?: string };
 }
 
 export interface Badge {
@@ -59,8 +60,17 @@ export interface ProblemDetail extends ProblemSummary {
   myNote?: string;
 }
 
+export interface Submission {
+  _id: string;
+  language: Language;
+  code: string;
+  status: string;
+  createdAt: string;
+}
+
 export interface TestResult {
   passed: boolean;
+  isHidden?: boolean;
   input: string;
   expectedOutput: string;
   actualOutput: string;
@@ -116,6 +126,7 @@ export interface Contest {
   endTime: string;
   durationMinutes: number;
   isVirtual: boolean;
+  participants?: { user: string }[];
   status?: 'upcoming' | 'live' | 'ended';
   problems: ProblemSummary[];
 }
@@ -127,6 +138,13 @@ export interface DashboardData {
   streak: { current: number; longest: number };
   weeklyActivity: { _id: string; submissions: number }[];
   recentInterviews: Interview[];
+  nextProblems: ProblemSummary[];
   xp: number;
   level: number;
+}
+
+export interface AnalyticsData {
+  activity: Record<string, number>;
+  byDifficulty: { difficulty: Difficulty; total: number; solved: number }[];
+  weakTopics: string[];
 }

@@ -5,17 +5,19 @@ const { protect } = require('../middleware/auth');
 const {
   signup,
   login,
-  googleLogin,
   forgotPassword,
   resetPassword,
   getMe,
   logout,
 } = require('../controllers/authController');
 
+const { authLimit } = require('../middleware/limits');
+
 const router = express.Router();
 
 router.post(
   '/signup',
+  authLimit,
   [
     body('name').trim().notEmpty().withMessage('Name is required'),
     body('email').isEmail().withMessage('Valid email required'),
@@ -27,16 +29,16 @@ router.post(
 
 router.post(
   '/login',
+  authLimit,
   [body('email').isEmail(), body('password').notEmpty()],
   validate,
   login
 );
 
-router.post('/google', googleLogin);
-
-router.post('/forgot-password', [body('email').isEmail()], validate, forgotPassword);
+router.post('/forgot-password', authLimit, [body('email').isEmail()], validate, forgotPassword);
 router.post(
   '/reset-password/:token',
+  authLimit,
   [body('password').isLength({ min: 8 })],
   validate,
   resetPassword

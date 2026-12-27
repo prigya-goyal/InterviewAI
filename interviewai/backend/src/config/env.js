@@ -11,17 +11,18 @@ function required(name, fallback = undefined) {
 }
 
 module.exports = {
-  NODE_ENV: process.env.NODE_ENV || 'development',
+  NODE_ENV: process.env.NODE_ENV || (process.env.RENDER ? 'production' : 'development'),
   PORT: process.env.PORT || 5000,
-  CLIENT_URL: process.env.CLIENT_URL || 'http://localhost:5173',
+  CLIENT_URL: process.env.CLIENT_URL || process.env.RENDER_EXTERNAL_URL || 'http://localhost:5173',
 
   MONGO_URI: required('MONGO_URI'),
 
   JWT_SECRET: required('JWT_SECRET'),
   JWT_EXPIRES_IN: process.env.JWT_EXPIRES_IN || '7d',
   JWT_COOKIE_EXPIRES_DAYS: Number(process.env.JWT_COOKIE_EXPIRES_DAYS || 7),
-  GOOGLE_CLIENT_ID: process.env.GOOGLE_CLIENT_ID,
 
+  GEMINI_API_KEY: process.env.GEMINI_API_KEY,
+  GEMINI_MODEL: process.env.GEMINI_MODEL || 'gemini-3.1-flash-lite',
   OPENAI_API_KEY: process.env.OPENAI_API_KEY,
   OPENAI_MODEL: process.env.OPENAI_MODEL || 'gpt-4o-mini',
 
@@ -36,5 +37,8 @@ module.exports = {
   EMAIL_FROM: process.env.EMAIL_FROM || 'InterviewAI <no-reply@interviewai.dev>',
 
   RATE_LIMIT_WINDOW_MS: Number(process.env.RATE_LIMIT_WINDOW_MS || 900000),
-  RATE_LIMIT_MAX: Number(process.env.RATE_LIMIT_MAX || 300),
+  RATE_LIMIT_MAX: Number(process.env.RATE_LIMIT_MAX || 600),
+
+  // Development only: throwaway database that is empty after every restart.
+  USE_MEMORY_DB: process.env.USE_MEMORY_DB === 'true',
 };

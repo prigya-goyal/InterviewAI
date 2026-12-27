@@ -80,16 +80,6 @@ export default function Login() {
               Log in
             </Button>
           </form>
-
-          <div className="flex items-center gap-3 my-5">
-            <div className="h-px flex-1 bg-border" />
-            <span className="text-xs text-ink-faint">or</span>
-            <div className="h-px flex-1 bg-border" />
-          </div>
-
-          <Button variant="secondary" className="w-full">
-            Continue with Google
-          </Button>
         </div>
 
         <p className="text-center text-sm text-ink-muted mt-6">

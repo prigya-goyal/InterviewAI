@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Search, Bell, Sun, Moon, Flame, ChevronDown, LogOut, User as UserIcon } from 'lucide-react';
+import { Search, Sun, Moon, Flame, ChevronDown, LogOut, User as UserIcon } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
 import { useTheme } from '@/hooks/useTheme';
 
@@ -8,19 +8,28 @@ export function Navbar() {
   const { user, logout } = useAuth();
   const { theme, toggleTheme } = useTheme();
   const navigate = useNavigate();
+  const [search, setSearch] = useState('');
   const [menuOpen, setMenuOpen] = useState(false);
 
   return (
     <header className="sticky top-0 z-30 h-16 border-b border-border bg-base/80 backdrop-blur-md">
       <div className="h-full px-6 flex items-center justify-between gap-4">
         <div className="flex items-center gap-2 flex-1 max-w-md">
-          <div className="relative w-full">
+          <form
+            className="relative w-full"
+            onSubmit={(e) => {
+              e.preventDefault();
+              navigate(`/problems?search=${encodeURIComponent(search.trim())}`);
+            }}
+          >
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-ink-faint" />
             <input
-              placeholder="Search problems, companies, topics…"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search problems and topics…"
               className="input pl-9 py-2 text-sm"
             />
-          </div>
+          </form>
         </div>
 
         <div className="flex items-center gap-3">
@@ -33,11 +42,6 @@ export function Navbar() {
 
           <button onClick={toggleTheme} className="btn-ghost !p-2" aria-label="Toggle theme">
             {theme === 'dark' ? <Sun className="h-4.5 w-4.5" /> : <Moon className="h-4.5 w-4.5" />}
-          </button>
-
-          <button className="btn-ghost !p-2 relative" aria-label="Notifications">
-            <Bell className="h-4.5 w-4.5" />
-            <span className="absolute top-1.5 right-1.5 h-1.5 w-1.5 rounded-full bg-mint" />
           </button>
 
           {user && (

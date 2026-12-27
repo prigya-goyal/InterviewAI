@@ -9,9 +9,9 @@
 
 ### Build • Practice • Analyze • Improve
 
-A production-ready AI-powered coding interview preparation platform that helps software engineering candidates master technical interviews through AI-driven mock interviews, coding practice, company-specific preparation, contests, analytics, and personalized learning roadmaps.
+A coding interview preparation platform that helps software engineering candidates master technical interviews through AI-driven mock interviews, coding practice, company-specific preparation, contests, analytics, and personalized learning roadmaps.
 
-**Built with React, Node.js, Express, MongoDB, OpenAI API, Judge0, Socket.IO, and TypeScript.**
+**Built with React, TypeScript, Node.js, Express, MongoDB, the Gemini API and Judge0.**
 
 </p>
 
@@ -19,9 +19,9 @@ A production-ready AI-powered coding interview preparation platform that helps s
 
 # 📖 Overview
 
-InterviewAI is a full-stack coding interview preparation platform inspired by modern interview ecosystems such as **LeetCode**, **HackerRank**, and **Interviewing.io**. It combines an online coding environment, AI-powered interview simulation, real-time performance analytics, coding contests, gamification, and personalized learning into a single platform.
+InterviewAI is a full-stack coding interview preparation platform inspired by modern interview ecosystems such as **LeetCode**, **HackerRank**, and **Interviewing.io**. It combines an online coding environment, AI-powered interview simulation, performance analytics, coding contests, gamification, and personalized learning into a single platform.
 
-The project follows a scalable production-style architecture with separate frontend and backend applications, secure JWT authentication, RESTful APIs, real-time communication using Socket.IO, MongoDB for data persistence, and integrations with OpenAI and Judge0 APIs.
+The project has separate frontend and backend applications, JWT authentication, REST APIs, MongoDB for data persistence, and integrations with Gemini (OpenAI as an optional backup) and Judge0.
 
 ---
 
@@ -36,7 +36,7 @@ The project follows a scalable production-style architecture with separate front
 - 📄 AI Resume Analysis
 - 🔐 Secure JWT Authentication
 - 🌙 Responsive Dark UI
-- ⚡ Real-Time Communication using Socket.IO
+- 🧪 Automated tests with GitHub Actions
 
  ---
 
@@ -50,15 +50,15 @@ The project follows a scalable production-style architecture with separate front
 - Strengths & weaknesses analysis
 - Personalized improvement suggestions
 - Voice input support using Web Speech API
-- Real-time interview experience with Socket.IO
+- If the AI is unavailable, the app says so instead of inventing an answer or a score
 
 ---
 
 ## 💻 Coding Practice
 
 - Monaco-powered online code editor
-- Multi-language code execution
-- Judge0 API integration
+- Runs Python, JavaScript, C++ and Java on Judge0, never on the app server
+- 12 built-in problems with visible and hidden test cases
 - Company-specific coding questions
 - Topic-wise & difficulty-wise filtering
 - Submission history
@@ -73,7 +73,7 @@ The project follows a scalable production-style architecture with separate front
 - Accuracy tracking
 - Daily streak system
 - Weekly progress analytics
-- Personalized recommendations
+- Suggested unsolved problems
 
 ---
 
@@ -110,7 +110,7 @@ The project follows a scalable production-style architecture with separate front
 
 - Participate in coding contests
 - Contest registration
-- Live rankings
+- A new contest is created every week
 - Contest leaderboards
 - Performance evaluation
 
@@ -140,9 +140,9 @@ The project follows a scalable production-style architecture with separate front
 ## 🔐 Authentication & Security
 
 - JWT Authentication
-- Google OAuth Login
 - Secure Cookies
-- Password Reset
+- Password reset by email (when SMTP is configured)
+- Rate limits on login, AI and code execution
 - Protected Routes
 - Role-Based Authorization
 
@@ -166,17 +166,16 @@ The project follows a scalable production-style architecture with separate front
                    │      React + Vite UI       │
                    └─────────────┬──────────────┘
                                  │
-                   REST APIs + Socket.IO
+                       REST APIs
                                  │
                 ┌────────────────▼────────────────┐
                 │      Express.js Backend         │
                 └────────────────┬────────────────┘
                                  │
-       ┌──────────────┬──────────┴───────────┬──────────────┐
-       │              │                      │              │
-       ▼              ▼                      ▼              ▼
-   MongoDB        OpenAI API            Judge0 API      Google OAuth
-(Database)     AI Interviewer       Code Execution    Authentication
+       ┌─────────────────────────┼─────────────────────────┐
+       ▼                         ▼                         ▼
+   MongoDB               Gemini / OpenAI              Judge0 API
+(Database)           (AI interviewer, reviews)    (Isolated execution)
 ```
 
 ---
@@ -193,7 +192,6 @@ The project follows a scalable production-style architecture with separate front
 - Axios
 - Monaco Editor
 - Recharts
-- Socket.IO Client
 
 ---
 
@@ -204,16 +202,14 @@ The project follows a scalable production-style architecture with separate front
 - MongoDB
 - Mongoose
 - JWT Authentication
-- Socket.IO
 - REST APIs
 
 ---
 
 ## AI & External Services
 
-- OpenAI API
+- Gemini API (OpenAI as optional backup)
 - Judge0 API
-- Google OAuth
 - Nodemailer
 
 ---
@@ -226,10 +222,10 @@ The project follows a scalable production-style architecture with separate front
 | Frontend | React + TypeScript |
 | Backend | Node.js + Express |
 | Database | MongoDB |
-| Authentication | JWT + Google OAuth |
-| AI Integration | OpenAI API |
+| Authentication | JWT |
+| AI Integration | Gemini API, OpenAI backup |
 | Code Execution | Judge0 API |
-| Real-Time | Socket.IO |
+| Tests | Node test runner, GitHub Actions |
 | UI | Tailwind CSS |
 
 ---
@@ -270,7 +266,7 @@ InterviewAI
 
 ```bash
 git clone https://github.com/prigya-goyal/InterviewAI.git
-cd InterviewAI
+cd InterviewAI/interviewai
 ```
 
 ---
@@ -284,13 +280,12 @@ cp .env.example .env
 # Configure your environment variables:
 # MONGO_URI
 # JWT_SECRET
-# OPENAI_API_KEY
-# GOOGLE_CLIENT_ID
+# GEMINI_API_KEY
 # JUDGE0_API_KEY
 
 npm install
-npm run seed
-npm run dev
+npm run dev   # also adds the built-in problems
+npm test
 ```
 
 Backend runs on:
@@ -320,13 +315,10 @@ http://localhost:5173
 
 ## 4️⃣ Admin Access
 
-After creating an account, update the user's role inside MongoDB:
+New accounts are never admins. After signing up, run this in the backend folder:
 
-```javascript
-db.users.updateOne(
-  { email: "you@example.com" },
-  { $set: { role: "admin" } }
-)
+```bash
+npm run make-admin -- you@example.com
 ```
 
 ---
@@ -343,8 +335,7 @@ MONGO_URI=
 
 JWT_SECRET=
 
-GOOGLE_CLIENT_ID=
-
+GEMINI_API_KEY=
 OPENAI_API_KEY=
 
 JUDGE0_API_KEY=
@@ -361,15 +352,13 @@ SMTP_PASS=
 
 ✔ JWT Authentication
 
-✔ Google OAuth Login
-
 ✔ AI Mock Interviews
 
 ✔ Coding Practice Platform
 
 ✔ Judge0 Code Execution
 
-✔ AI Code Explanation
+✔ AI Code Review
 
 ✔ Resume Analysis
 
@@ -391,7 +380,23 @@ SMTP_PASS=
 
 ✔ Responsive Design
 
-✔ Real-Time Communication using Socket.IO
+✔ Automated tests
+
+---
+
+# 🔧 Problems I Fixed
+
+- **Candidate code could run on the app server.** When Judge0 failed, code was executed locally, where it could read secrets such as the database password. Code now only runs on Judge0, and a test checks that the server has no way to execute code.
+- **Made-up results.** If a service failed, the app accepted wrong code and gave everyone the same interview score. It now reports the failure and saves nothing.
+- **Correct solutions failed on Judge0.** The candidate's function was sent without anything to call it. A driver is now generated for each language and checked against reference solutions.
+- **The first person to sign up became an admin.** Admins are now created only with a command.
+
+---
+
+# ⚠️ Known Limitations
+
+- Code execution depends on the Judge0 plan's daily limit.
+- Interview scores come from an AI model. Treat them as feedback, not as a real assessment.
 
 ---
 
@@ -403,10 +408,9 @@ SMTP_PASS=
 - Component-Based Frontend
 - Secure JWT Authentication
 - Protected Routes
-- Socket.IO Real-Time Communication
+- One generated program per submission, so all test cases cost a single Judge0 call
 - Environment-Based Configuration
 - Clean Folder Structure
-- Scalable Codebase
 
 ---
 
@@ -452,7 +456,6 @@ SMTP_PASS=
 - Video Interview Simulation
 - AI Career Coach
 - Docker Deployment
-- CI/CD Pipeline
 - Kubernetes Deployment
 - Mobile Application
 - Microservices Architecture

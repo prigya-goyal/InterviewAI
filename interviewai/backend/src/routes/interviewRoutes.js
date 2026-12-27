@@ -8,13 +8,15 @@ const {
   getInterview,
 } = require('../controllers/interviewController');
 
+const { aiLimit } = require('../middleware/limits');
+
 const router = express.Router();
 
 router.use(protect);
 router.get('/', listMyInterviews);
-router.post('/start', startInterview);
+router.post('/start', aiLimit, startInterview);
 router.get('/:id', getInterview);
-router.post('/:id/message', postMessage);
-router.post('/:id/end', endInterview);
+router.post('/:id/message', aiLimit, postMessage);
+router.post('/:id/end', aiLimit, endInterview);
 
 module.exports = router;

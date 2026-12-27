@@ -1,6 +1,6 @@
 import { useState, useRef } from 'react';
 import toast from 'react-hot-toast';
-import { Award, Flame, CheckCircle2, Edit2, Upload, Sparkles, FileText, AlertCircle, RefreshCw } from 'lucide-react';
+import { Award, Flame, CheckCircle2, Edit2, Upload, Sparkles, FileText, AlertCircle } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
 import { Card, Button, Skeleton } from '@/components/ui';
 import api from '@/services/api';
@@ -43,7 +43,7 @@ export default function Profile() {
       setEditing(false);
       toast.success('Profile updated successfully.');
     } catch (err: any) {
-      toast.error(err.response?.data?.message || 'Failed to update profile.');
+      toast.error(err.message || 'Failed to update profile.');
     } finally {
       setSaving(false);
     }
@@ -83,7 +83,7 @@ export default function Profile() {
       if (fileInputRef.current) fileInputRef.current.value = '';
       toast.success('Resume analyzed successfully by AI!');
     } catch (err: any) {
-      toast.error(err.response?.data?.message || 'Failed to analyze resume.');
+      toast.error(err.message || 'Failed to analyze resume.');
     } finally {
       setAnalyzing(false);
     }
@@ -343,16 +343,6 @@ export default function Profile() {
               <span className="text-[11px] text-ink-muted">
                 Last analyzed: {new Date(user.resume.analyzedAt).toLocaleString()}
               </span>
-              {user.resume.fileUrl && (
-                <a
-                  href={`${api.defaults.baseURL || 'http://localhost:5000'}${user.resume.fileUrl}`}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="text-xxs text-mint flex items-center gap-1 hover:underline"
-                >
-                  <FileText className="h-3 w-3" /> View Uploaded PDF
-                </a>
-              )}
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">

@@ -9,6 +9,8 @@ const {
   explainMySubmission,
 } = require('../controllers/problemController');
 
+const { codeLimit, aiLimit } = require('../middleware/limits');
+
 const router = express.Router();
 
 // Optional-auth wrapper: attaches req.user if a valid token is present,
@@ -22,9 +24,9 @@ const optionalAuth = async (req, res, next) => {
 
 router.get('/', listProblems);
 router.get('/:slug', optionalAuth, getProblem);
-router.post('/:slug/run', protect, runProblemCode);
-router.post('/:slug/submit', protect, submitProblemCode);
+router.post('/:slug/run', protect, codeLimit, runProblemCode);
+router.post('/:slug/submit', protect, codeLimit, submitProblemCode);
 router.get('/:slug/submissions', protect, getMySubmissions);
-router.post('/:slug/explain/:submissionId', protect, explainMySubmission);
+router.post('/:slug/explain/:submissionId', protect, aiLimit, explainMySubmission);
 
 module.exports = router;

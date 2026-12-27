@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import toast from 'react-hot-toast';
-import { Trophy, Clock, Zap, Play, Users, CheckCircle2, Award, AlertCircle } from 'lucide-react';
+import { Trophy, Clock, Zap, Play, Users, AlertCircle } from 'lucide-react';
 import { contestService } from '@/services/contestService';
 import { Card, Button, Skeleton, DifficultyBadge } from '@/components/ui';
 import { useAuth } from '@/hooks/useAuth';
@@ -108,12 +108,21 @@ export default function ContestDetail() {
       toast.success('Registered for contest!');
       fetchContestData();
     } catch (err: any) {
-      toast.error(err.response?.data?.message || 'Failed to register');
+      toast.error(err.message || 'Failed to register');
     }
   };
 
-  const handleStartVirtual = () => {
-    if (!contest) return;
+  const handleStartVirtual = async () => {
+    if (!contest || !slug) return;
+    // Scores are only kept for registered participants.
+    if (!(contest.participants || []).some((p) => String(p.user) === String(user?._id))) {
+      try {
+        await contestService.register(slug);
+      } catch (err: any) {
+        toast.error(err.message);
+        return;
+      }
+    }
     const nowStr = new Date().toISOString();
     localStorage.setItem(`contest_virtual_start_${contest._id}`, nowStr);
     setVirtualStart(nowStr);
@@ -151,7 +160,7 @@ export default function ContestDetail() {
 
   if (!contest) return null;
 
-  const isRegistered = contest.participants.some((p) => String(p.user) === String(user?._id));
+  const isRegistered = (contest.participants || []).some((p) => String(p.user) === String(user?._id));
   const isUpcoming = new Date() < new Date(contest.startTime);
   const isLive = new Date() >= new Date(contest.startTime) && new Date() <= new Date(contest.endTime);
   const isEnded = new Date() > new Date(contest.endTime);

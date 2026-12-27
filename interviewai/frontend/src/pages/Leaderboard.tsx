@@ -3,7 +3,7 @@ import { Trophy, Medal } from 'lucide-react';
 import api from '@/services/api';
 import { Card, Skeleton } from '@/components/ui';
 
-type Scope = 'global' | 'college' | 'friends';
+type Scope = 'global' | 'college';
 
 interface Entry {
   rank: number;
@@ -39,7 +39,7 @@ export default function Leaderboard() {
       </div>
 
       <div className="flex gap-1.5 bg-surface-raised border border-border rounded-lg p-1 w-fit">
-        {(['global', 'college', 'friends'] as Scope[]).map((s) => (
+        {(['global', 'college'] as Scope[]).map((s) => (
           <button
             key={s}
             onClick={() => setScope(s)}
