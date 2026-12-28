@@ -50,6 +50,27 @@ const withInlineCode = (text: string) =>
     )
   );
 
+/** Text with ``` code blocks. */
+function Editorial({ text }: { text: string }) {
+  return (
+    <div className="text-sm text-ink-muted leading-relaxed space-y-4">
+      {text.split(/```(?:\w*)\n([\s\S]*?)```/).map((part, i) =>
+        i % 2 ? (
+          <pre key={i} className="bg-surface-raised rounded-lg p-3.5 overflow-x-auto font-mono text-xs text-ink">
+            {part.trimEnd()}
+          </pre>
+        ) : (
+          part.trim() && (
+            <p key={i} className="whitespace-pre-line">
+              {withInlineCode(part.trim())}
+            </p>
+          )
+        )
+      )}
+    </div>
+  );
+}
+
 type Tab = 'description' | 'editorial' | 'submissions';
 
 export default function ProblemDetail() {
@@ -221,9 +242,7 @@ export default function ProblemDetail() {
             )}
 
             {tab === 'editorial' && (
-              <p className="text-sm text-ink-muted whitespace-pre-line">
-                {problem.editorial || 'No editorial available for this problem yet.'}
-              </p>
+              <Editorial text={problem.editorial || 'No editorial available for this problem yet.'} />
             )}
 
             {tab === 'submissions' && <SubmissionHistory slug={problem.slug} />}

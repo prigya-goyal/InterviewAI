@@ -5,13 +5,14 @@ const { protect } = require('../middleware/auth');
 const {
   signup,
   login,
+  startDemo,
   forgotPassword,
   resetPassword,
   getMe,
   logout,
 } = require('../controllers/authController');
 
-const { authLimit } = require('../middleware/limits');
+const { authLimit, demoLimit } = require('../middleware/limits');
 
 const router = express.Router();
 
@@ -34,6 +35,8 @@ router.post(
   validate,
   login
 );
+
+router.post('/demo', demoLimit, startDemo);
 
 router.post('/forgot-password', authLimit, [body('email').isEmail()], validate, forgotPassword);
 router.post(

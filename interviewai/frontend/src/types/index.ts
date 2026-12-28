@@ -2,6 +2,7 @@ export type Difficulty = 'Easy' | 'Medium' | 'Hard';
 export type Language = 'cpp' | 'java' | 'python' | 'javascript';
 
 export interface User {
+  isGuest?: boolean;
   _id: string;
   name: string;
   email: string;

@@ -4,6 +4,7 @@ const fs = require('fs');
 const path = require('path');
 const problems = require('../src/data/problems');
 const solutions = require('./solutions');
+const { editorials } = require('../src/data/editorials');
 const { runAgainstTestCases, LANGUAGE_IDS } = require('../src/services/judge0Service');
 const { localSend, available } = require('./localRunner');
 
@@ -19,6 +20,14 @@ for (const problem of problems) {
       assert.strictEqual(result.overallStatus, 'Accepted', JSON.stringify(result, null, 1));
     });
   }
+}
+
+for (const problem of problems) {
+  const skip = !available(LANGUAGE_IDS.python) && 'python is not installed';
+  test(`${problem.slug}: the solution in the editorial is accepted`, { skip }, async () => {
+    const result = await run(problem.slug, 'python', editorials[problem.slug].code);
+    assert.strictEqual(result.overallStatus, 'Accepted', JSON.stringify(result, null, 1));
+  });
 }
 
 for (const language of ['python', 'javascript', 'cpp', 'java']) {

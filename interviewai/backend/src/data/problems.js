@@ -3,6 +3,7 @@
  * arrays, plain text for strings. Expected outputs are JSON.
  */
 const { buildStarterCode } = require('../services/driverService');
+const { editorials, toMarkdown } = require('./editorials');
 
 const p = (name, type) => ({ name, type });
 const tc = (input, expectedOutput, isHidden = true) => ({ input, expectedOutput, isHidden });
@@ -230,4 +231,8 @@ const problems = [
   },
 ];
 
-module.exports = problems.map((problem) => ({ ...problem, starterCode: buildStarterCode(problem.signature) }));
+module.exports = problems.map((problem) => ({
+  ...problem,
+  starterCode: buildStarterCode(problem.signature),
+  editorial: toMarkdown(editorials[problem.slug]),
+}));

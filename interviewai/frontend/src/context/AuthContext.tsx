@@ -7,6 +7,7 @@ interface AuthContextValue {
   loading: boolean;
   login: (email: string, password: string) => Promise<void>;
   signup: (name: string, email: string, password: string) => Promise<void>;
+  startDemo: () => Promise<void>;
   logout: () => Promise<void>;
   refreshUser: () => Promise<void>;
 }
@@ -48,6 +49,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(u);
   };
 
+  const startDemo = async () => {
+    const { user: u, token } = await authService.startDemo();
+    localStorage.setItem('interviewai_token', token);
+    setUser(u);
+  };
+
   const logout = async () => {
     await authService.logout().catch(() => {});
     localStorage.removeItem('interviewai_token');
@@ -55,7 +62,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   return (
-    <AuthContext.Provider value={{ user, loading, login, signup, logout, refreshUser }}>
+    <AuthContext.Provider value={{ user, loading, login, signup, startDemo, logout, refreshUser }}>
       {children}
     </AuthContext.Provider>
   );

@@ -4,6 +4,7 @@ const ApiError = require('../utils/ApiError');
 const generateToken = require('../utils/generateToken');
 const User = require('../models/User');
 const { JWT_COOKIE_EXPIRES_DAYS, NODE_ENV, CLIENT_URL } = require('../config/env');
+const { createGuest } = require('../services/demoService');
 const { sendEmail, isEmailSetUp } = require('../utils/mailer');
 
 async function sendAuthResponse(res, user, statusCode = 200) {
@@ -50,6 +51,11 @@ const login = asyncHandler(async (req, res) => {
   }
 
   await sendAuthResponse(res, user);
+});
+
+// POST /api/auth/demo  — a throwaway account with sample data
+const startDemo = asyncHandler(async (req, res) => {
+  await sendAuthResponse(res, await createGuest(), 201);
 });
 
 // POST /api/auth/forgot-password
@@ -119,4 +125,4 @@ const logout = asyncHandler(async (req, res) => {
   res.json({ success: true, message: 'Logged out.' });
 });
 
-module.exports = { signup, login, forgotPassword, resetPassword, getMe, logout };
+module.exports = { signup, login, startDemo, forgotPassword, resetPassword, getMe, logout };

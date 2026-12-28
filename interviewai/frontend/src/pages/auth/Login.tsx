@@ -6,11 +6,24 @@ import { useAuth } from '@/hooks/useAuth';
 import { Button } from '@/components/ui';
 
 export default function Login() {
-  const { login } = useAuth();
+  const { login, startDemo } = useAuth();
   const navigate = useNavigate();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
+  const [startingDemo, setStartingDemo] = useState(false);
+
+  const handleDemo = async () => {
+    setStartingDemo(true);
+    try {
+      await startDemo();
+      navigate('/dashboard');
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Could not start the demo');
+    } finally {
+      setStartingDemo(false);
+    }
+  };
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -80,6 +93,13 @@ export default function Login() {
               Log in
             </Button>
           </form>
+
+          <div className="mt-5 pt-5 border-t border-border">
+            <Button variant="secondary" loading={startingDemo} disabled={loading} onClick={handleDemo} className="w-full">
+              Try the demo
+            </Button>
+            <p className="text-xs text-ink-faint text-center mt-2">No sign-up needed. Opens with sample data.</p>
+          </div>
         </div>
 
         <p className="text-center text-sm text-ink-muted mt-6">

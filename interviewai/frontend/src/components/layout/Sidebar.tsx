@@ -25,6 +25,32 @@ const NAV_ITEMS = [
   { to: '/leaderboard', label: 'Leaderboard', icon: Users },
 ];
 
+/** The sidebar is hidden on small screens, so the same links scroll sideways here. */
+export function MobileNav() {
+  const { user } = useAuth();
+  const items = user?.role === 'admin' ? [...NAV_ITEMS, { to: '/admin', label: 'Admin', icon: ShieldCheck }] : NAV_ITEMS;
+
+  return (
+    <nav aria-label="Main" className="lg:hidden flex gap-1 overflow-x-auto border-b border-border px-3 py-2">
+      {items.map(({ to, label, icon: Icon }) => (
+        <NavLink
+          key={to}
+          to={to}
+          className={({ isActive }) =>
+            clsx(
+              'flex items-center gap-2 px-3 py-2 rounded-lg text-sm whitespace-nowrap',
+              isActive ? 'bg-mint/10 text-mint' : 'text-ink-muted'
+            )
+          }
+        >
+          <Icon className="h-4 w-4" />
+          {label}
+        </NavLink>
+      ))}
+    </nav>
+  );
+}
+
 export function Sidebar() {
   const { user } = useAuth();
 

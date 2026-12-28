@@ -165,6 +165,42 @@ test('API', { skip: !uri && 'TEST_MONGO_URI is not set' }, async (t) => {
     assert.strictEqual((await call('GET', '/auth/me')).body.user.badges[0].name, 'First Blood');
   });
 
+  await t.test('problems that already existed get their editorial, admin edits are kept', async () => {
+    await Problem.updateOne({ slug: 'two-sum' }, { editorial: '' });
+    await Problem.updateOne({ slug: 'merge-intervals' }, { editorial: 'Mine' });
+    await syncCatalogue();
+    assert.match((await Problem.findOne({ slug: 'two-sum' })).editorial, /def two_sum/);
+    assert.strictEqual((await Problem.findOne({ slug: 'merge-intervals' })).editorial, 'Mine');
+  });
+
+  await t.test('demo accounts have sample data, no special rights, and expire', async () => {
+    const mine = token;
+    const demo = (await call('POST', '/auth/demo')).body;
+    assert.strictEqual(demo.user.role, 'user');
+    assert.strictEqual(demo.user.isGuest, true);
+    assert.strictEqual(demo.user.password, undefined);
+    assert.strictEqual(demo.user.problemsSolved, 4);
+    token = demo.token;
+    assert.strictEqual((await call('GET', '/admin/users')).status, 403);
+    const dash = (await call('GET', '/users/me/dashboard')).body.dashboard;
+    assert.ok(dash.weeklyActivity.length >= 3);
+    const board = (await call('GET', '/leaderboard')).body.leaderboard;
+    assert.ok(board.length > 0 && board.every((u) => u._id !== demo.user._id));
+
+    // A day later, the next visitor's demo removes this one and nobody else.
+    await User.collection.updateOne(
+      { _id: new mongoose.Types.ObjectId(demo.user._id) },
+      { $set: { createdAt: new Date(Date.now() - 25 * 60 * 60 * 1000) } }
+    );
+    const real = await Submission.countDocuments({ user: { $ne: demo.user._id } });
+    const next = (await call('POST', '/auth/demo')).body;
+    assert.notStrictEqual(next.user._id, demo.user._id);
+    assert.strictEqual(await User.exists({ _id: demo.user._id }), null);
+    assert.strictEqual(await Submission.countDocuments({ user: demo.user._id }), 0);
+    assert.strictEqual(await Submission.countDocuments({ user: { $ne: next.user._id } }), real);
+    token = mine;
+  });
+
   await t.test('running code is rate limited per user', async () => {
     const statuses = [];
     for (let i = 0; i < 11; i += 1) {

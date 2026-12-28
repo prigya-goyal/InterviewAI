@@ -10,6 +10,10 @@ export const authService = {
     const { data } = await api.post('/auth/login', { email, password });
     return data as { user: User; token: string };
   },
+  async startDemo() {
+    const { data } = await api.post('/auth/demo');
+    return data as { user: User; token: string };
+  },
   async forgotPassword(email: string) {
     const { data } = await api.post('/auth/forgot-password', { email });
     return data as { message: string };

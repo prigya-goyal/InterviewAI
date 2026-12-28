@@ -6,7 +6,7 @@ const getLeaderboard = asyncHandler(async (req, res) => {
   const { scope = 'global', limit = 50 } = req.query;
   const user = req.user;
 
-  let filter = { isActive: true };
+  let filter = { isActive: true, isGuest: { $ne: true } };
 
   if (scope === 'college') {
     filter.college = user.college;

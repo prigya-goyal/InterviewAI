@@ -70,6 +70,9 @@ async function syncCatalogue() {
     } else if (!existing.signature?.name) {
       existing.set(problem); // from before problems had signatures
       await existing.save();
+    } else if (!existing.editorial) {
+      existing.editorial = problem.editorial;
+      await existing.save();
     }
   }
   const twoSum = await Problem.findOne({ slug: 'two-sum' });

@@ -3,7 +3,7 @@
 
 > A full-stack AI-powered interview preparation platform.
 
-🔗 **Live Demo:** [InterviewAI](https://interviewai-p7fm.onrender.com/)
+🔗 **Live Demo:** [InterviewAI](https://interviewai-p7fm.onrender.com/). Click **Try the demo**, no sign-up needed. The first load can take about a minute because the free server sleeps when idle.
 
 <p align="center">
 
@@ -58,7 +58,7 @@ The project has separate frontend and backend applications, JWT authentication, 
 
 - Monaco-powered online code editor
 - Runs Python, JavaScript, C++ and Java on an external, Judge0-compatible sandbox (OnlineCompiler.io), never on the app server
-- 12 built-in problems with visible and hidden test cases
+- 12 built-in problems with visible and hidden test cases, each with an explained solution
 - Company-specific coding questions
 - Topic-wise & difficulty-wise filtering
 - Submission history

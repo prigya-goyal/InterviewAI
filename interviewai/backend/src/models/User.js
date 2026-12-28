@@ -30,6 +30,7 @@ const UserSchema = new mongoose.Schema(
     skills: [{ type: String }],
 
     role: { type: String, enum: ['user', 'admin'], default: 'user' },
+    isGuest: { type: Boolean, default: false }, // demo account, see services/demoService.js
 
     // Gamification
     xp: { type: Number, default: 0 },
