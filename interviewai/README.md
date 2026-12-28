@@ -36,6 +36,7 @@ The project has separate frontend and backend applications, JWT authentication, 
 - 📄 AI Resume Analysis
 - 🔐 Secure JWT Authentication
 - 🌙 Responsive Dark UI
+- 👀 One-Click Demo Account, No Sign-Up
 - 🧪 Automated tests with GitHub Actions
 
  ---
@@ -49,6 +50,7 @@ The project has separate frontend and backend applications, JWT authentication, 
 - AI-generated interview evaluation
 - Strengths & weaknesses analysis
 - Personalized improvement suggestions
+- Scores are capped when there are only a few detailed answers
 - Voice input support using Web Speech API
 - If the AI is unavailable, the app says so instead of inventing an answer or a score
 
@@ -390,6 +392,7 @@ SMTP_PASS=
 - **Made-up results.** If a service failed, the app accepted wrong code and gave everyone the same interview score. It now reports the failure and saves nothing.
 - **Correct solutions failed on Judge0.** The candidate's function was sent without anything to call it. A driver is now generated for each language and checked against reference solutions.
 - **The first person to sign up became an admin.** Admins are now created only with a command.
+- **Very short interviews scored 95 out of 100.** Asking the AI to be stricter did not help. The highest possible score now depends on the number of detailed answers, and the results page explains the limit.
 
 ---
 
