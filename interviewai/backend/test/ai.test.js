@@ -53,9 +53,30 @@ test('OpenAI is used when Gemini fails', async () => {
   assert.deepStrictEqual(seen.map((s) => s.provider), ['gemini', 'openai']);
 });
 
+const detailed = { speaker: 'user', type: 'answer', message: 'I keep a running sum and reset it whenever it drops below zero.' };
+const interviewWith = (count) => Array(count).fill(detailed);
+
+test('a short interview cannot get a very high score', async () => {
+  const perfect = Object.fromEntries(Object.keys(scores).filter((k) => k.endsWith('Score')).map((k) => [k, 95]));
+  const short = { speaker: 'user', type: 'answer', message: 'O(n)' };
+  const hint = { ...detailed, type: 'hint' };
+  for (const [answers_, expected] of [
+    [[short], 60],
+    [interviewWith(1), 60],
+    [[...interviewWith(2), short, hint], 70],
+    [interviewWith(4), 90],
+    [interviewWith(5), 95],
+  ]) {
+    answers(JSON.stringify(perfect));
+    const evaluation = await ai.evaluateInterview({ transcript: answers_ });
+    assert.strictEqual(evaluation.overallScore, expected);
+    assert.strictEqual(evaluation.improvementSuggestions.length, expected < 95 ? 1 : 0);
+  }
+});
+
 test('scores are kept between 0 and 100', async () => {
   answers(JSON.stringify({ ...scores, strengths: ['a', 5] }));
-  const evaluation = await ai.evaluateInterview({ transcript });
+  const evaluation = await ai.evaluateInterview({ transcript: interviewWith(5) });
   assert.strictEqual(evaluation.overallScore, 100);
   assert.strictEqual(evaluation.problemSolvingScore, 0);
   assert.deepStrictEqual(evaluation.strengths, ['a']);

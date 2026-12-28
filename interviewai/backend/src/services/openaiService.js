@@ -117,6 +117,18 @@ const SCORE_FIELDS = [
   'confidenceScore',
 ];
 
+// The model tends to give very high scores after one or two good answers, even when told not to.
+// So the highest possible score depends on how many real answers there were: 1, 2, 3, 4, or 5 and more.
+const SCORE_LIMITS = [60, 70, 80, 90, 100];
+const MIN_ANSWER_WORDS = 10;
+
+function scoreLimit(transcript) {
+  const answers = transcript.filter(
+    (t) => t.speaker === 'user' && t.type !== 'hint' && t.message.trim().split(/\s+/).length >= MIN_ANSWER_WORDS
+  ).length;
+  return SCORE_LIMITS[Math.min(Math.max(answers, 1), SCORE_LIMITS.length) - 1];
+}
+
 /** The evaluation shown on the results screen. */
 async function evaluateInterview({ transcript, type = 'dsa', durationSeconds = 0 }) {
   const system = `You are grading a completed ${type.replace('_', ' ')} interview that lasted
@@ -128,7 +140,10 @@ object: { ${SCORE_FIELDS.map((f) => `"${f}": 0-100`).join(', ')}, "strengths": s
 "improvementSuggestions": string[] }. Leave "strengths" empty if there were none.`;
   const text = transcript.map((t) => `${t.speaker === 'ai' ? 'INTERVIEWER' : 'CANDIDATE'}: ${t.message}`).join('\n');
 
+  const limit = scoreLimit(transcript);
+
   return chatJson({ system, messages: [{ role: 'user', content: text }], temperature: 0.2 }, (data) => {
+    let limited = false;
     const evaluation = {
       strengths: strings(data.strengths),
       weaknesses: strings(data.weaknesses),
@@ -137,7 +152,13 @@ object: { ${SCORE_FIELDS.map((f) => `"${f}": 0-100`).join(', ')}, "strengths": s
     for (const field of SCORE_FIELDS) {
       const score = Number(data[field]);
       if (data[field] === null || !Number.isFinite(score)) return null;
-      evaluation[field] = Math.round(Math.min(100, Math.max(0, score)));
+      if (score > limit) limited = true;
+      evaluation[field] = Math.round(Math.min(limit, Math.max(0, score)));
+    }
+    if (limited && limit < 100) {
+      evaluation.improvementSuggestions.push(
+        `Scores were limited to ${limit} because there were only a few detailed answers. Answer at least 5 questions in detail for a full score.`
+      );
     }
     return evaluation;
   });
