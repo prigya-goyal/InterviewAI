@@ -78,6 +78,7 @@ export default function InterviewResults() {
             <CheckCircle2 className="h-4 w-4 text-mint" />
             <h2 className="font-display text-sm text-ink">Strengths</h2>
           </div>
+          {evaluation.strengths.length === 0 && <p className="text-sm text-ink-muted">None noted in this interview.</p>}
           <ul className="space-y-1.5 text-sm text-ink-muted list-disc list-inside">
             {evaluation.strengths.map((s, i) => (
               <li key={i}>{s}</li>
@@ -90,6 +91,7 @@ export default function InterviewResults() {
             <AlertTriangle className="h-4 w-4 text-amber" />
             <h2 className="font-display text-sm text-ink">Weaknesses</h2>
           </div>
+          {evaluation.weaknesses.length === 0 && <p className="text-sm text-ink-muted">None noted in this interview.</p>}
           <ul className="space-y-1.5 text-sm text-ink-muted list-disc list-inside">
             {evaluation.weaknesses.map((s, i) => (
               <li key={i}>{s}</li>
