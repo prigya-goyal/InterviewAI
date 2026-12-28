@@ -19,6 +19,8 @@ const TYPES = {
   'int[][]': { cpp: 'vector<vector<int>>', java: 'int[][]' },
   list: { cpp: 'ListNode*', java: 'ListNode' },
   'list[]': { cpp: 'vector<ListNode*>', java: 'ListNode[]' },
+  // Written level by level, with null for a missing child: [3,9,20,null,null,15,7]
+  tree: { cpp: 'TreeNode*', java: 'TreeNode' },
 };
 const LANGUAGES = ['python', 'javascript', 'cpp', 'java'];
 const IDENTIFIER = /^[A-Za-z_][A-Za-z0-9_]*$/;
@@ -60,6 +62,7 @@ function parseInput(signature, input) {
 function cppLiteral(type, v) {
   if (type === 'string') return `string(${JSON.stringify(v)})`;
   if (type === 'list') return `makeList({${v.join(',')}})`;
+  if (type === 'tree') return `makeTree("${v.map(String).join(' ')}")`;
   if (type.endsWith('[]')) {
     const inner = type.slice(0, -2);
     return `${TYPES[type].cpp}{${v.map((x) => cppLiteral(inner, x)).join(',')}}`;
@@ -70,6 +73,7 @@ function cppLiteral(type, v) {
 function javaLiteral(type, v) {
   if (type === 'string') return JSON.stringify(v);
   if (type === 'list') return `Main.makeList(new int[]{${v.join(',')}})`;
+  if (type === 'tree') return `Main.makeTree("${v.map(String).join(' ')}")`;
   if (type.endsWith('[]')) {
     const inner = type.slice(0, -2);
     return `new ${TYPES[type].java}{${v.map((x) => javaLiteral(inner, x)).join(',')}}`;
@@ -87,6 +91,11 @@ class ListNode:
     def __init__(self, val=0, next=None):
         self.val = val
         self.next = next
+class TreeNode:
+    def __init__(self, val=0, left=None, right=None):
+        self.val = val
+        self.left = left
+        self.right = right
 ${code}
 
 def __arg(kind, v):
@@ -97,8 +106,25 @@ def __arg(kind, v):
         return head
     if kind == 'list[]':
         return [__arg('list', x) for x in v]
+    if kind == 'tree':
+        nodes = [None if x is None else TreeNode(x) for x in v]
+        rest = iter(nodes[1:])
+        for node in nodes:
+            if node is not None:
+                node.left = next(rest, None)
+                node.right = next(rest, None)
+        return nodes[0] if nodes else None
     return v
 def __result(v):
+    if ${signature.returns === 'tree' ? 'True' : 'False'}:
+        out, level = [], [v]
+        for node in level:
+            out.append(None if node is None else node.val)
+            if node is not None:
+                level += [node.left, node.right]
+        while out and out[-1] is None:
+            out.pop()
+        return out
     if ${signature.returns === 'list' ? 'True' : 'False'}:
         out = []
         while v is not None:
@@ -127,14 +153,37 @@ function buildJavascript({ signature, cases, code, marker }) {
   return `class ListNode {
   constructor(val = 0, next = null) { this.val = val; this.next = next; }
 }
+class TreeNode {
+  constructor(val = 0, left = null, right = null) { this.val = val; this.left = left; this.right = right; }
+}
 ${code}
 ;(function () {
   const arg = (kind, v) => {
     if (kind === 'list') return v.reduceRight((next, x) => new ListNode(x, next), null);
     if (kind === 'list[]') return v.map((x) => arg('list', x));
+    if (kind === 'tree') {
+      const nodes = v.map((x) => (x === null ? null : new TreeNode(x)));
+      let next = 1;
+      for (const node of nodes) {
+        if (!node) continue;
+        node.left = nodes[next++] || null;
+        node.right = nodes[next++] || null;
+      }
+      return nodes[0] || null;
+    }
     return v;
   };
   const result = (v) => {
+    if (${signature.returns === 'tree'}) {
+      const level = [v];
+      const values = [];
+      for (const node of level) {
+        values.push(node ? node.val : null);
+        if (node) level.push(node.left, node.right);
+      }
+      while (values.length && values[values.length - 1] === null) values.pop();
+      return values;
+    }
     if (!${signature.returns === 'list'}) return v === undefined ? null : v;
     const out = [];
     for (let n = v; n; n = n.next) out.push(n.val);
@@ -174,6 +223,7 @@ function buildCpp({ signature, cases, code, marker }) {
 #include <numeric>
 #include <queue>
 #include <set>
+#include <sstream>
 #include <stack>
 #include <stdexcept>
 #include <string>
@@ -187,6 +237,12 @@ struct ListNode {
   ListNode(int x) : val(x), next(nullptr) {}
   ListNode(int x, ListNode* n) : val(x), next(n) {}
 };
+struct TreeNode {
+  int val; TreeNode* left; TreeNode* right;
+  TreeNode() : val(0), left(nullptr), right(nullptr) {}
+  TreeNode(int x) : val(x), left(nullptr), right(nullptr) {}
+  TreeNode(int x, TreeNode* l, TreeNode* r) : val(x), left(l), right(r) {}
+};
 ${code}
 
 namespace driver {
@@ -194,6 +250,18 @@ ListNode* makeList(const vector<int>& v) {
   ListNode* head = nullptr;
   for (int i = (int)v.size() - 1; i >= 0; i--) head = new ListNode(v[i], head);
   return head;
+}
+TreeNode* makeTree(const string& text) {
+  vector<TreeNode*> nodes;
+  stringstream in(text);
+  for (string x; in >> x;) nodes.push_back(x == "null" ? nullptr : new TreeNode(stoi(x)));
+  size_t next = 1;
+  for (TreeNode* node : nodes) {
+    if (!node) continue;
+    if (next < nodes.size()) node->left = nodes[next++];
+    if (next < nodes.size()) node->right = nodes[next++];
+  }
+  return nodes.empty() ? nullptr : nodes[0];
 }
 void put(int v) { cout << v; }
 void put(bool v) { cout << (v ? "true" : "false"); }
@@ -205,6 +273,20 @@ void put(const string& s) {
 void put(ListNode* n) {
   cout << '[';
   for (bool first = true; n; n = n->next, first = false) { if (!first) cout << ','; cout << n->val; }
+  cout << ']';
+}
+void put(TreeNode* root) {
+  vector<TreeNode*> level{root};
+  for (size_t i = 0; i < level.size(); i++) {
+    TreeNode* node = level[i];
+    if (node) { level.push_back(node->left); level.push_back(node->right); }
+  }
+  while (!level.empty() && !level.back()) level.pop_back();
+  cout << '[';
+  for (size_t i = 0; i < level.size(); i++) {
+    if (i) cout << ',';
+    if (level[i]) cout << level[i]->val; else cout << "null";
+  }
   cout << ']';
 }
 template <class T> void put(const vector<T>& v) {
@@ -242,6 +324,12 @@ class ListNode {
   ListNode(int val) { this.val = val; }
   ListNode(int val, ListNode next) { this.val = val; this.next = next; }
 }
+class TreeNode {
+  int val; TreeNode left; TreeNode right;
+  TreeNode() {}
+  TreeNode(int val) { this.val = val; }
+  TreeNode(int val, TreeNode left, TreeNode right) { this.val = val; this.left = left; this.right = right; }
+}
 ${body}
 public class Main {
   static ListNode makeList(int[] v) {
@@ -249,13 +337,35 @@ public class Main {
     for (int i = v.length - 1; i >= 0; i--) head = new ListNode(v[i], head);
     return head;
   }
+  static TreeNode makeTree(String text) {
+    if (text.isEmpty()) return null;
+    List<TreeNode> nodes = new ArrayList<>();
+    for (String x : text.split(" ")) nodes.add(x.equals("null") ? null : new TreeNode(Integer.parseInt(x)));
+    int next = 1;
+    for (TreeNode node : nodes) {
+      if (node == null) continue;
+      if (next < nodes.size()) node.left = nodes.get(next++);
+      if (next < nodes.size()) node.right = nodes.get(next++);
+    }
+    return nodes.get(0);
+  }
   static String json(Object o) {
     if (o instanceof String) return "\\"" + ((String) o).replace("\\\\", "\\\\\\\\").replace("\\"", "\\\\\\"") + "\\"";
     List<String> parts = new ArrayList<>();
     if (o instanceof ListNode) { for (ListNode n = (ListNode) o; n != null; n = n.next) parts.add("" + n.val); }
+    else if (o instanceof TreeNode) {
+      List<TreeNode> level = new ArrayList<>();
+      level.add((TreeNode) o);
+      for (int i = 0; i < level.size(); i++) {
+        TreeNode n = level.get(i);
+        parts.add(n == null ? "null" : "" + n.val);
+        if (n != null) { level.add(n.left); level.add(n.right); }
+      }
+      while (parts.get(parts.size() - 1).equals("null")) parts.remove(parts.size() - 1);
+    }
     else if (o instanceof int[]) { for (int x : (int[]) o) parts.add("" + x); }
     else if (o instanceof Object[]) { for (Object x : (Object[]) o) parts.add(json(x)); }
-    else if (o == null) return ${signature.returns === 'list' ? '"[]"' : '"null"'};
+    else if (o == null) return ${['list', 'tree'].includes(signature.returns) ? '"[]"' : '"null"'};
     else return String.valueOf(o);
     return "[" + String.join(",", parts) + "]";
   }

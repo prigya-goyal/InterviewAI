@@ -687,7 +687,7 @@ export default function AdminPanel() {
                       rows={2}
                     />
                     <p className="text-xxs text-ink-muted mt-1">
-                      Types: int, bool, string, int[], string[], int[][], list, list[]. Test input has one line per
+                      Types: int, bool, string, int[], string[], int[][], list, list[], tree. Test input has one line per
                       parameter. Leave starter code empty to generate it.
                     </p>
                   </div>

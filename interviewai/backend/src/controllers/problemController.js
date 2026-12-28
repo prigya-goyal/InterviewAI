@@ -36,7 +36,7 @@ const listProblems = asyncHandler(async (req, res) => {
 
   const problems = await Problem.find(filter)
     .select('title slug difficulty tags stats isDailyChallenge isWeeklyChallenge')
-    .sort('-createdAt')
+    .sort('-createdAt _id') // _id keeps the order fixed, so no problem is missed between pages
     .skip((page - 1) * limit)
     .limit(Number(limit));
 

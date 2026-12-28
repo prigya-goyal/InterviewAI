@@ -15,17 +15,35 @@ export default function ProblemList() {
   const query = params.get('search') || '';
   const [search, setSearch] = useState(query);
 
+  const [page, setPage] = useState(1);
+  const [pages, setPages] = useState(1);
+
   // Follow the search box in the top bar.
   useEffect(() => setSearch(query), [query]);
 
+  // A new filter starts at the first page again.
+  useEffect(() => setPage(1), [difficulty, search]);
+
   useEffect(() => {
+    let current = true; // ignore answers that arrive after the filter changed
     setLoading(true);
     problemService
-      .list({ difficulty: difficulty === 'All' ? undefined : difficulty, search: search || undefined })
-      .then((res) => setProblems(res.problems))
-      .catch(() => setProblems([]))
-      .finally(() => setLoading(false));
-  }, [difficulty, search]);
+      .list({ difficulty: difficulty === 'All' ? undefined : difficulty, search: search || undefined, page })
+      .then((res) => {
+        if (!current) return;
+        setProblems(res.problems);
+        setPages(res.pages);
+      })
+      .catch(() => {
+        if (!current) return;
+        setProblems([]);
+        setPages(1);
+      })
+      .finally(() => current && setLoading(false));
+    return () => {
+      current = false;
+    };
+  }, [difficulty, search, page]);
 
   return (
     <div className="space-y-6">
@@ -119,6 +137,20 @@ export default function ProblemList() {
           </div>
         )}
       </Card>
+
+      {pages > 1 && (
+        <div className="flex items-center justify-center gap-4 text-sm text-ink-muted">
+          <button className="btn-secondary" disabled={page <= 1} onClick={() => setPage(page - 1)}>
+            Previous
+          </button>
+          <span>
+            Page {page} of {pages}
+          </span>
+          <button className="btn-secondary" disabled={page >= pages} onClick={() => setPage(page + 1)}>
+            Next
+          </button>
+        </div>
+      )}
     </div>
   );
 }

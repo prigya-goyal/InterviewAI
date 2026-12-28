@@ -63,6 +63,71 @@ const editorials = {
     time: 'O(S) for S characters in total', space: 'O(1) besides the output',
     code: 'def longest_common_prefix(strs):\n    for i, c in enumerate(strs[0]):\n        for s in strs[1:]:\n            if i == len(s) or s[i] != c:\n                return strs[0][:i]\n    return strs[0]',
   },
+  'best-time-to-buy-and-sell-stock': {
+    text: 'If you sell on a given day, the best day to have bought is the cheapest day so far. Walk through the prices once, keep the lowest price seen, and check the profit of selling today.\n\nTaking the overall minimum and maximum does not work, because the maximum may come before the minimum.',
+    time: 'O(n)', space: 'O(1)',
+    code: 'def max_profit(prices):\n    lowest = prices[0]\n    best = 0\n    for price in prices:\n        lowest = min(lowest, price)\n        best = max(best, price - lowest)\n    return best',
+  },
+  'valid-anagram': {
+    text: 'Two strings are anagrams when every letter appears equally often in both. Count the letters of `s`, then subtract the letters of `t`. If a count would go below zero, `t` has a letter that `s` does not have enough of.\n\nCompare the lengths first. Without that check, `ab` and `a` would look like a match. Sorting both strings also works, but takes O(n log n).',
+    time: 'O(n)', space: 'O(1), because there are only 26 letters',
+    code: 'def is_anagram(s, t):\n    if len(s) != len(t):\n        return False\n    counts = {}\n    for c in s:\n        counts[c] = counts.get(c, 0) + 1\n    for c in t:\n        if counts.get(c, 0) == 0:\n            return False\n        counts[c] -= 1\n    return True',
+  },
+  'valid-palindrome': {
+    text: 'Use one pointer at each end. Move each pointer past characters that are not letters or digits, then compare the two characters in lower case. If they differ, it is not a palindrome.\n\nA string with nothing but punctuation counts as a palindrome, because nothing is left to compare. Building a cleaned copy and reversing it is also correct, but needs O(n) extra memory.',
+    time: 'O(n)', space: 'O(1)',
+    code: 'def is_palindrome(s):\n    left, right = 0, len(s) - 1\n    while left < right:\n        if not s[left].isalnum():\n            left += 1\n        elif not s[right].isalnum():\n            right -= 1\n        elif s[left].lower() != s[right].lower():\n            return False\n        else:\n            left += 1\n            right -= 1\n    return True',
+  },
+  'reverse-linked-list': {
+    text: 'Walk along the list and make each node point to the one before it. Three references are enough: the previous node, the current node, and the node that comes next.\n\nSave `next` before you overwrite it, otherwise the rest of the list is lost. At the end, `previous` is the new head.',
+    time: 'O(n)', space: 'O(1)',
+    code: 'def reverse_list(head):\n    previous = None\n    while head:\n        following = head.next\n        head.next = previous\n        previous = head\n        head = following\n    return previous',
+  },
+  'maximum-depth-of-binary-tree': {
+    text: 'The depth of a tree is one more than the depth of its deeper subtree. An empty tree has depth 0, which is where the recursion stops.\n\nThe extra space is the height of the tree, because that many calls are open at the same time. A tree that is just one long chain is the worst case.',
+    time: 'O(n)', space: 'O(h) for a tree of height h',
+    code: 'def max_depth(root):\n    if root is None:\n        return 0\n    return 1 + max(max_depth(root.left), max_depth(root.right))',
+  },
+  'invert-binary-tree': {
+    text: 'Mirroring a tree means swapping the two children of every node. Swap them at the current node and let recursion handle both subtrees.\n\nIn Python both sides are assigned in one statement. In other languages, save one child in a variable first, otherwise it is overwritten.',
+    time: 'O(n)', space: 'O(h) for a tree of height h',
+    code: 'def invert_tree(root):\n    if root is None:\n        return None\n    root.left, root.right = invert_tree(root.right), invert_tree(root.left)\n    return root',
+  },
+  'binary-tree-level-order-traversal': {
+    text: 'This is breadth-first search. Keep the nodes of the current level in a list, collect their values, and build the next level from their children.\n\nWorking on one whole level at a time answers the usual question of where a level ends. An empty tree has no levels, so the result is an empty list.',
+    time: 'O(n)', space: 'O(w) for the widest level',
+    code: 'def level_order(root):\n    result = []\n    level = [root] if root else []\n    while level:\n        result.append([node.val for node in level])\n        level = [child for node in level for child in (node.left, node.right) if child]\n    return result',
+  },
+  'validate-binary-search-tree': {
+    text: 'Every node has a range of allowed values. The root can be anything. Going left lowers the upper limit to the value of the node, and going right raises the lower limit.\n\nComparing each node only with its children is the classic mistake. In `[5,4,6,null,null,3,7]` every parent and child look fine, but 3 is in the right subtree of 5. Also avoid using the smallest integer as a starting limit, because a node may hold exactly that value.',
+    time: 'O(n)', space: 'O(h) for a tree of height h',
+    code: 'def is_valid_bst(root, low=None, high=None):\n    if root is None:\n        return True\n    if low is not None and root.val <= low:\n        return False\n    if high is not None and root.val >= high:\n        return False\n    return is_valid_bst(root.left, low, root.val) and is_valid_bst(root.right, root.val, high)',
+  },
+  'container-with-most-water': {
+    text: 'Start with the widest pair of lines and move inwards. The shorter line limits the water, so moving the taller one can only make things worse: the width shrinks and the height cannot grow. Always move the shorter one.\n\nThat argument is what an interviewer wants to hear, because it explains why skipping the other pairs is safe.',
+    time: 'O(n)', space: 'O(1)',
+    code: 'def max_area(height):\n    left, right = 0, len(height) - 1\n    best = 0\n    while left < right:\n        best = max(best, (right - left) * min(height[left], height[right]))\n        if height[left] < height[right]:\n            left += 1\n        else:\n            right -= 1\n    return best',
+  },
+  'search-in-rotated-sorted-array': {
+    text: 'Binary search still works, because at least one half around the middle is always sorted. Find out which half that is, and check whether the target lies inside it. If it does, continue there, otherwise continue in the other half.\n\nUse `<=` in `nums[low] <= nums[mid]`. With two elements left, `low` and `mid` are the same position, and that single element counts as a sorted half.',
+    time: 'O(log n)', space: 'O(1)',
+    code: 'def search_rotated(nums, target):\n    low, high = 0, len(nums) - 1\n    while low <= high:\n        mid = (low + high) // 2\n        if nums[mid] == target:\n            return mid\n        if nums[low] <= nums[mid]:\n            if nums[low] <= target < nums[mid]:\n                high = mid - 1\n            else:\n                low = mid + 1\n        else:\n            if nums[mid] < target <= nums[high]:\n                low = mid + 1\n            else:\n                high = mid - 1\n    return -1',
+  },
+  'coin-change': {
+    text: 'Work out the answer for every amount from 0 upwards. If the last coin is `c`, the rest is `amount - c`, and its answer is already known. Try every coin as the last one and keep the smallest result.\n\nAlways taking the largest coin fails: for coins `[1,3,4]` and amount 6 it gives 4 + 1 + 1, but 3 + 3 is better.',
+    time: 'O(amount * number of coins)', space: 'O(amount)',
+    code: 'def coin_change(coins, amount):\n    fewest = [0] + [float(\'inf\')] * amount\n    for total in range(1, amount + 1):\n        for coin in coins:\n            if coin <= total:\n                fewest[total] = min(fewest[total], fewest[total - coin] + 1)\n    return fewest[amount] if fewest[amount] != float(\'inf\') else -1',
+  },
+  'course-schedule': {
+    text: 'Treat the courses as a graph. It is impossible to finish exactly when the graph has a cycle. Take every course that needs nothing, and cross it off the requirements of the others. Any course with no requirements left can be taken next.\n\nIf all courses get taken, there was no cycle. Courses in a cycle always wait for each other and are never reached. This is Kahn\'s algorithm for topological sorting.',
+    time: 'O(V + E) for V courses and E pairs', space: 'O(V + E)',
+    code: 'def can_finish(num_courses, prerequisites):\n    unlocks = [[] for _ in range(num_courses)]\n    needs = [0] * num_courses\n    for course, before in prerequisites:\n        unlocks[before].append(course)\n        needs[course] += 1\n    ready = [c for c in range(num_courses) if needs[c] == 0]\n    taken = 0\n    while ready:\n        taken += 1\n        for course in unlocks[ready.pop()]:\n            needs[course] -= 1\n            if needs[course] == 0:\n                ready.append(course)\n    return taken == num_courses',
+  },
+  'trapping-rain-water': {
+    text: 'The water above a bar reaches up to the lower of two heights: the highest bar on its left and the highest bar on its right. Storing both for every position works, but needs O(n) memory.\n\nTwo pointers avoid that. Move the pointer on the side with the lower bar. On that side the limit is already known, because a bar at least as high is waiting on the other side.',
+    time: 'O(n)', space: 'O(1)',
+    code: 'def trap(height):\n    left, right = 0, len(height) - 1\n    left_max = right_max = water = 0\n    while left < right:\n        if height[left] < height[right]:\n            left_max = max(left_max, height[left])\n            water += left_max - height[left]\n            left += 1\n        else:\n            right_max = max(right_max, height[right])\n            water += right_max - height[right]\n            right -= 1\n    return water',
+  },
 };
 
 const toMarkdown = ({ text, time, space, code }) =>

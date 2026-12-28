@@ -83,9 +83,22 @@ test('API', { skip: !uri && 'TEST_MONGO_URI is not set' }, async (t) => {
     await Problem.updateOne({ slug: 'binary-search' }, { statement: 'Edited by an admin' });
     const before = await Problem.countDocuments();
     await syncCatalogue();
-    assert.strictEqual(before, 12);
-    assert.strictEqual(await Problem.countDocuments(), 12);
+    assert.strictEqual(before, 25);
+    assert.strictEqual(await Problem.countDocuments(), 25);
     assert.strictEqual((await Problem.findOne({ slug: 'binary-search' })).statement, 'Edited by an admin');
+  });
+
+  await t.test('every problem can be reached through the pages of the list', async () => {
+    const seen = new Set();
+    let page = 1;
+    let pages;
+    do {
+      const { body } = await call('GET', `/problems?page=${page}`);
+      body.problems.forEach((p) => seen.add(p.slug));
+      pages = body.pages;
+      page += 1;
+    } while (page <= pages);
+    assert.strictEqual(seen.size, 25);
   });
 
   await t.test('old problems without a signature are upgraded in place', async () => {
@@ -161,7 +174,7 @@ test('API', { skip: !uri && 'TEST_MONGO_URI is not set' }, async (t) => {
     assert.strictEqual(dash.weeklyActivity.at(-1).submissions, 2);
     assert.ok(dash.nextProblems.length === 3 && dash.nextProblems.every((p) => p.slug !== 'climbing-stairs'));
     const stats = (await call('GET', '/users/me/analytics')).body.analytics;
-    assert.deepStrictEqual(stats.byDifficulty[0], { difficulty: 'Easy', total: 6, solved: 1 });
+    assert.deepStrictEqual(stats.byDifficulty[0], { difficulty: 'Easy', total: 12, solved: 1 });
     assert.strictEqual((await call('GET', '/auth/me')).body.user.badges[0].name, 'First Blood');
   });
 
