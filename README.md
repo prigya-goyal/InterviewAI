@@ -3,6 +3,8 @@
 
 > A full-stack AI-powered interview preparation platform.
 
+[![CI](https://github.com/prigya-goyal/InterviewAI/actions/workflows/ci.yml/badge.svg)](https://github.com/prigya-goyal/InterviewAI/actions/workflows/ci.yml)
+
 🔗 **Live Demo:** [InterviewAI](https://interviewai-p7fm.onrender.com/). Click **Try the demo**, no sign-up needed. The first load can take about a minute because the free server sleeps when idle.
 
 <p align="center">
@@ -237,26 +239,34 @@ The project has separate frontend and backend applications, JWT authentication, 
 ```text
 InterviewAI
 │
-├── backend
-│   ├── config
-│   ├── controllers
-│   ├── middleware
-│   ├── models
-│   ├── routes
-│   ├── services
-│   ├── utils
-│   └── server.js
+├── interviewai
+│   ├── backend
+│   │   ├── src
+│   │   │   ├── config
+│   │   │   ├── controllers
+│   │   │   ├── data          # built-in problems and their explained solutions
+│   │   │   ├── middleware
+│   │   │   ├── models
+│   │   │   ├── routes
+│   │   │   ├── services
+│   │   │   └── utils
+│   │   ├── test
+│   │   └── server.js
+│   │
+│   ├── frontend
+│   │   └── src
+│   │       ├── components
+│   │       ├── context
+│   │       ├── hooks
+│   │       ├── pages
+│   │       ├── services
+│   │       ├── types
+│   │       └── App.tsx
+│   │
+│   └── images
 │
-├── frontend
-│   ├── assets
-│   ├── components
-│   ├── context
-│   ├── hooks
-│   ├── pages
-│   ├── services
-│   ├── types
-│   └── App.tsx
-│
+├── .github/workflows         # automated checks
+├── render.yaml               # deployment settings
 └── README.md
 ```
 
@@ -287,7 +297,6 @@ cp .env.example .env
 
 npm install
 npm run dev   # also adds the built-in problems
-npm test
 ```
 
 Backend runs on:
@@ -340,6 +349,7 @@ JWT_SECRET=
 GEMINI_API_KEY=
 OPENAI_API_KEY=
 
+JUDGE0_API_URL=https://api.onlinecompiler.io/api/judge0
 JUDGE0_API_KEY=
 
 SMTP_HOST=
@@ -347,6 +357,30 @@ SMTP_PORT=
 SMTP_USER=
 SMTP_PASS=
 ```
+
+---
+
+# 🧪 Testing
+
+```bash
+cd interviewai/backend
+npm test
+```
+
+There are more than 140 automated tests. They check that:
+
+- reference solutions for all 25 problems are accepted by the judge
+- wrong answers, crashes and endless loops are reported correctly
+- the AI features report an error when the AI is down, instead of making up a result
+- login, submissions, analytics and demo accounts work against a real MongoDB database
+
+The database tests need `TEST_MONGO_URI` and are skipped without it. GitHub Actions runs everything on every push.
+
+---
+
+# ☁️ Deployment
+
+The app runs on Render, with MongoDB Atlas as the database. `render.yaml` describes the service, and every push to `main` deploys a new version.
 
 ---
 
@@ -420,34 +454,34 @@ SMTP_PASS=
 # 📸 Application Preview
 
 ### 🔐 Login
-![](images/login.png)
+![](interviewai/images/login.png)
 
 ### 🏠 Dashboard
-![](images/dashboard.png)
+![](interviewai/images/dashboard.png)
 
 ### 💻 Coding Practice
-![](images/coding-practice.png)
+![](interviewai/images/coding-practice.png)
 
 ### 🤖 AI Interview
-![](images/ai-interview.png)
+![](interviewai/images/ai-interview.png)
 
 ### 📊 Analytics
-![](images/analytics.png)
+![](interviewai/images/analytics.png)
 
 ### 🏢 Companies
-![](images/companies.png)
+![](interviewai/images/companies.png)
 
 ### 🏆 Coding Contests
-![](images/contests.png)
+![](interviewai/images/contests.png)
 
 ### 🥇 Leaderboard
-![](images/leaderboard.png)
+![](interviewai/images/leaderboard.png)
 
 ### 🗺️ AI Roadmap
-![](images/roadmap.png)
+![](interviewai/images/roadmap.png)
 
 ### ⚙️ Admin Panel
-![](images/admin-panel.png)
+![](interviewai/images/admin-panel.png)
 
 ---
 
@@ -494,7 +528,7 @@ git push origin feature-name
 
 # 📜 License
 
-This project is licensed under the MIT License.
+This project is licensed under the [MIT License](LICENSE).
 
 ---
 
