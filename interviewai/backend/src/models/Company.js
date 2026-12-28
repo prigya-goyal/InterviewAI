@@ -22,12 +22,6 @@ const CompanySchema = new mongoose.Schema(
         difficulty: { type: String, enum: ['Easy', 'Medium', 'Hard'], default: 'Medium' },
       },
     ],
-
-    difficultyProfile: {
-      easyPct: { type: Number, default: 30 },
-      mediumPct: { type: Number, default: 50 },
-      hardPct: { type: Number, default: 20 },
-    },
   },
   { timestamps: true }
 );

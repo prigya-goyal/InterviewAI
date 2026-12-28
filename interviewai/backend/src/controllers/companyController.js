@@ -4,8 +4,18 @@ const Company = require('../models/Company');
 
 // GET /api/companies
 const listCompanies = asyncHandler(async (req, res) => {
-  const companies = await Company.find().select('name slug logoUrl description difficultyProfile');
-  res.json({ success: true, companies });
+  const companies = await Company.find()
+    .select('name slug logoUrl description frequentProblems')
+    .populate('frequentProblems', 'difficulty')
+    .lean();
+  res.json({
+    success: true,
+    companies: companies.map(({ frequentProblems, ...company }) => {
+      const problemCounts = { Easy: 0, Medium: 0, Hard: 0 };
+      frequentProblems.forEach((p) => (problemCounts[p.difficulty] += 1));
+      return { ...company, problemCounts };
+    }),
+  });
 });
 
 // GET /api/companies/:slug

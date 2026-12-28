@@ -26,8 +26,14 @@ const startInterview = asyncHandler(async (req, res) => {
 
   let problem = null;
   if (type === 'dsa') {
-    const filter = { difficulty: { $ne: 'Hard' } };
-    const count = await Problem.countDocuments(filter);
+    let filter = { difficulty: { $ne: 'Hard' } };
+    let count = 0;
+    if (company?.frequentProblems.length) {
+      const fromCompany = { ...filter, _id: { $in: company.frequentProblems } };
+      count = await Problem.countDocuments(fromCompany);
+      if (count) filter = fromCompany;
+    }
+    if (!count) count = await Problem.countDocuments(filter);
     problem = await Problem.findOne(filter).skip(Math.floor(Math.random() * count));
   }
 

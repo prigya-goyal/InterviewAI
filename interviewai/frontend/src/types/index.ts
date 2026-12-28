@@ -115,7 +115,7 @@ export interface Company {
   frequentProblems?: ProblemSummary[];
   hrQuestions?: { question: string; category: string }[];
   systemDesignQuestions?: { question: string; difficulty: Difficulty }[];
-  difficultyProfile: { easyPct: number; mediumPct: number; hardPct: number };
+  problemCounts?: Record<Difficulty, number>;
 }
 
 export interface Contest {

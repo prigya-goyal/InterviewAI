@@ -101,6 +101,33 @@ test('API', { skip: !uri && 'TEST_MONGO_URI is not set' }, async (t) => {
     assert.strictEqual(seen.size, 25);
   });
 
+  await t.test('companies have their own practice sets, old ones are upgraded, admin edits are kept', async () => {
+    const Company = require('../src/models/Company');
+    const twoSum = await Problem.findOne({ slug: 'two-sum' });
+    const old = [
+      'Tell me about yourself.',
+      'Why do you want to join our company?',
+      'Describe a time you solved a complex technical conflict in a team.',
+      'How do you handle deadlines and project prioritization?',
+    ].map((question) => ({ question }));
+    await Company.updateOne({ slug: 'google' }, { frequentProblems: [twoSum._id], hrQuestions: old });
+    await Company.updateOne({ slug: 'uber' }, { frequentProblems: [], hrQuestions: [{ question: 'Mine' }] });
+    await syncCatalogue();
+
+    const { companies } = (await call('GET', '/companies')).body;
+    assert.strictEqual(companies.length, 9);
+    const google = (await call('GET', '/companies/google')).body.company;
+    assert.strictEqual(google.frequentProblems.length, 6);
+    assert.ok(google.hrQuestions.every((q) => q.question !== old[1].question));
+    const uber = (await call('GET', '/companies/uber')).body.company;
+    assert.strictEqual(uber.frequentProblems.length, 0);
+    assert.strictEqual(uber.hrQuestions[0].question, 'Mine');
+    for (const company of companies.filter((c) => c.slug !== 'uber')) {
+      const { Easy, Medium, Hard } = company.problemCounts;
+      assert.strictEqual(Easy + Medium + Hard, 6, company.name);
+    }
+  });
+
   await t.test('old problems without a signature are upgraded in place', async () => {
     const old = await Problem.findOne({ slug: 'two-sum' });
     await Problem.collection.updateOne({ _id: old._id }, { $unset: { signature: 1 }, $set: { testCases: [] } });

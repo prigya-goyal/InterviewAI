@@ -1,23 +1,12 @@
 const mongoose = require('mongoose');
 const problemsData = require('../data/problems');
+const companiesData = require('../data/companies');
 const connectDB = require('../config/db');
 const Problem = require('../models/Problem');
 const Company = require('../models/Company');
 const Badge = require('../models/Badge');
 const Achievement = require('../models/Achievement');
 const Contest = require('../models/Contest');
-
-const companiesData = [
-  { name: 'Google', slug: 'google', description: 'Frequently emphasizes algorithms, system design, and Googleyness.' },
-  { name: 'Amazon', slug: 'amazon', description: 'Leadership Principles drive both HR and technical rounds.' },
-  { name: 'Microsoft', slug: 'microsoft', description: 'Broad DSA coverage with a strong focus on clean code.' },
-  { name: 'Meta', slug: 'meta', description: 'Meta values speed, scalability, and deep analytical reasoning.' },
-  { name: 'Apple', slug: 'apple', description: 'Deep dives into system details and technical quality.' },
-  { name: 'Netflix', slug: 'netflix', description: 'Freedom and responsibility drive senior-level technical interviews.' },
-  { name: 'Adobe', slug: 'adobe', description: 'Strong core computer science fundamentals and product design.' },
-  { name: 'Atlassian', slug: 'atlassian', description: 'Heavy values-alignment interviewing alongside solid coding skills.' },
-  { name: 'Uber', slug: 'uber', description: 'Real-time dispatch, location data scaling, and concurrency.' },
-];
 
 const badgesData = [
   { key: 'first_solve', name: 'First Blood', description: 'Solved your first problem.', tier: 'bronze' },
@@ -31,17 +20,10 @@ const achievementsData = [
   { key: 'interview_ace', title: 'Interview Ace', description: 'Complete 10 mock interviews', xpReward: 75, criteria: { type: 'interviews_completed', threshold: 10 } },
 ];
 
-const HR_QUESTIONS = [
-  { question: 'Tell me about yourself.', category: 'general' },
-  { question: 'Why do you want to join our company?', category: 'general' },
-  { question: 'Describe a time you solved a complex technical conflict in a team.', category: 'conflict' },
-  { question: 'How do you handle deadlines and project prioritization?', category: 'leadership' },
-];
-const SYSTEM_DESIGN_QUESTIONS = [
-  { question: 'Design a URL shortening service like TinyURL.', difficulty: 'Easy' },
-  { question: 'Design a real-time messaging system like WhatsApp.', difficulty: 'Medium' },
-  { question: 'Design a video streaming platform like Netflix.', difficulty: 'Hard' },
-];
+// Until December 2026 every company had these same questions and only Two Sum.
+const OLD_HR = 'Tell me about yourself.|Why do you want to join our company?|Describe a time you solved a complex technical conflict in a team.|How do you handle deadlines and project prioritization?';
+const OLD_DESIGN = 'Design a URL shortening service like TinyURL.|Design a real-time messaging system like WhatsApp.|Design a video streaming platform like Netflix.';
+const questions = (list) => list.map((q) => q.question).join('|');
 
 const DAY = 24 * 60 * 60 * 1000;
 
@@ -75,15 +57,22 @@ async function syncCatalogue() {
       await existing.save();
     }
   }
-  const twoSum = await Problem.findOne({ slug: 'two-sum' });
-  for (const company of companiesData) {
-    if (await Company.exists({ slug: company.slug })) continue;
-    await Company.create({
-      ...company,
-      frequentProblems: twoSum ? [twoSum._id] : [],
-      hrQuestions: HR_QUESTIONS,
-      systemDesignQuestions: SYSTEM_DESIGN_QUESTIONS,
-    });
+  const idBySlug = new Map((await Problem.find().select('slug')).map((p) => [p.slug, p._id]));
+  const twoSum = String(idBySlug.get('two-sum'));
+  for (const { problems, ...data } of companiesData) {
+    const frequentProblems = problems.map((slug) => idBySlug.get(slug)).filter(Boolean);
+    const company = await Company.findOne({ slug: data.slug });
+    if (!company) {
+      await Company.create({ ...data, frequentProblems });
+      continue;
+    }
+    // Replace the old identical content, but nothing an admin has changed.
+    if (company.frequentProblems.length === 1 && String(company.frequentProblems[0]) === twoSum) {
+      company.frequentProblems = frequentProblems;
+    }
+    if (questions(company.hrQuestions) === OLD_HR) company.hrQuestions = data.hrQuestions;
+    if (questions(company.systemDesignQuestions) === OLD_DESIGN) company.systemDesignQuestions = data.systemDesignQuestions;
+    await company.save();
   }
   for (const badge of badgesData) {
     if (!(await Badge.exists({ key: badge.key }))) await Badge.create(badge);

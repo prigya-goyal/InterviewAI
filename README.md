@@ -63,7 +63,7 @@ The project has separate frontend and backend applications, JWT authentication, 
 - Monaco-powered online code editor
 - Runs Python, JavaScript, C++ and Java on an external, Judge0-compatible sandbox (OnlineCompiler.io), never on the app server
 - 25 built-in problems, from arrays and strings to trees, graphs and dynamic programming, with visible and hidden test cases, each with an explained solution
-- Company-specific coding questions
+- A practice set of problems for each of 9 companies
 - Topic-wise & difficulty-wise filtering
 - Submission history
 - AI explanation for submitted solutions
@@ -103,7 +103,7 @@ The project has separate frontend and backend applications, JWT authentication, 
 
 ## 🏢 Company Preparation
 
-- Company-wise coding questions
+- 6 coding problems per company, chosen by topic (not real interview questions)
 - HR interview questions
 - System Design interview preparation
 - Curated interview roadmaps

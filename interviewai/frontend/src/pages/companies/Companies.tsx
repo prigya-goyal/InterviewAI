@@ -21,7 +21,7 @@ export default function Companies() {
     <div className="space-y-6">
       <div>
         <h1 className="font-display text-2xl text-ink">Company Interview Prep</h1>
-        <p className="text-sm text-ink-muted mt-1">Frequently asked problems, HR questions, and system design rounds by company.</p>
+        <p className="text-sm text-ink-muted mt-1">A practice set of problems, HR questions and system design questions for each company.</p>
       </div>
 
       {loading ? (
@@ -49,9 +49,9 @@ export default function Companies() {
                 <h3 className="font-display text-sm text-ink mb-1">{c.name}</h3>
                 <p className="text-xs text-ink-muted line-clamp-2">{c.description}</p>
                 <div className="flex gap-3 mt-3 text-xs font-mono text-ink-faint">
-                  <span className="text-difficulty-easy">{c.difficultyProfile?.easyPct ?? 30}% Easy</span>
-                  <span className="text-difficulty-medium">{c.difficultyProfile?.mediumPct ?? 50}% Med</span>
-                  <span className="text-difficulty-hard">{c.difficultyProfile?.hardPct ?? 20}% Hard</span>
+                  <span className="text-difficulty-easy">{c.problemCounts?.Easy ?? 0} Easy</span>
+                  <span className="text-difficulty-medium">{c.problemCounts?.Medium ?? 0} Medium</span>
+                  <span className="text-difficulty-hard">{c.problemCounts?.Hard ?? 0} Hard</span>
                 </div>
               </Card>
             </Link>

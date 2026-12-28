@@ -29,7 +29,10 @@ export default function CompanyDetail() {
       </div>
 
       <Card>
-        <h2 className="font-display text-sm text-ink mb-4">Frequently Asked Problems</h2>
+        <h2 className="font-display text-sm text-ink mb-1">Practice Problems</h2>
+        <p className="text-xs text-ink-muted mb-4">
+          Chosen by topic for practice. This is not a list of real {company.name} interview questions.
+        </p>
         {company.frequentProblems?.length ? (
           <div className="space-y-2">
             {company.frequentProblems.map((p) => (
